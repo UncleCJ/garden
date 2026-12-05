@@ -1,0 +1,12 @@
+name = "Cosmos Purity"
+latin = "Cosmos bipinnatus"
+kind = "flower"
+supplier = "Impecta"
+source = "example entry - replace with real packet data"
+colors = ["white"]
+cut_flower = true
+sow_indoor = [3, 4]
+sow_outdoor = [5]
+harvest = [7, 8, 9, 10]
+sun = "full"
+height_cm = 120
