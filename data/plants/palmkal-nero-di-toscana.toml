@@ -1,0 +1,12 @@
+name = "Palmkål - Nero di Toscana"
+latin = "Brassica oleracea"
+kind = "vegetable"
+supplier = "Impecta"
+source = "Impecta 9202"
+sow_outdoor = [4, 5, 6, 9]
+harvest = [6, 7, 9]
+height_cm = 75
+notes = "Svartkål. Kulturarv. Från 1800-talet. Gammal grönkålsväxt. Bladen mörkt blågröna med Ijus mittnerv. Används färsk eller tillagad som grönkål eller spenat. Pampig, kontrastrik infattningsväxt i ettåriga blomsterrabatter. Köldtalig.."
+growing = "Förkultiveras inomhus i såjord.mars-maj. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Placera i ca 20 grader, ljust och svalare efter groning. Utplanteras efter avhärdning. Kan även sås direkt på friland april- juni. Fiberduk eler kalnat skyddar mot skadeinsekter. Kan skördas från september fram till jul. Godast efter ett par frostnätter."
+image = "media/plants/palmkal-nero-di-toscana.jpg"
+ocr_text = ["Förkultivering", "Direktsadd", "impecta", "FRO", "HANDEL", "C", "9202", "Palmkål", "'Nero di Toscana'", "Impecta Fröhandel - den naturliga frökällan", "Batch: LE27", "Sista förs. 9/2027", "125 fro", "Brassica oleracea", "(Palmifolia-gr.) 'Nero di Toscana'", "PI", "75 cm", "Ettårig", "Växtläge", "Mer information", "1 cm", "60 cm", "5-15 dagar", "Svartkål. Kulturarv. Från 1800-talet. Gammal grönkålsväxt. Bladen mörkt blågröna", "med Ijus mittnerv. Används färsk eller tillagad som grönkål eller spenat. Pampig,", "kontrastrik infattningsväxt i ettåriga blomsterrabatter. Köldtalig..", "Odling: Förkultiveras inomhus i såjord.mars-maj. Transparent täckning försedd", "med lufthål, alternativt lufta regelbundet. Placera i ca 20 grader, ljust och svalare", "efter groning. Utplanteras efter avhärdning. Kan även sås direkt på friland april-", "juni. Fiberduk eler kalnat skyddar mot skadeinsekter. Kan skördas från september", "fram till jul. Godast efter ett par frostnätter.", "Månad", "Såtid", "Skördetid", "Lägsta garanterad grobarhet: 70%", "Amatorsort", "1", "2", "Kulturarv", "3 456", "Y", "8", "9 10|11|12", "FSC", "MIX", "Paper Supporting", "responsible forestry", "FSC® C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "332756 092026"]
