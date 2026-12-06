@@ -31,7 +31,7 @@ CSV_SCHEMAS = {
 }
 PLANT_KEYS = ["name", "latin", "kind", "supplier", "source", "colors",
               "cut_flower", "sow_indoor", "sow_outdoor", "harvest",
-              "sun", "height_cm", "notes"]
+              "sun", "height_cm", "notes", "qty"]
 MONTHS = "jan feb mar apr maj jun jul aug sep okt nov dec".split()
 
 
@@ -133,7 +133,7 @@ def cmd_plant_add(a):
         "source": a.source, "colors": a.color or [], "cut_flower": a.cut,
         "sow_indoor": months(a.indoor), "sow_outdoor": months(a.outdoor),
         "harvest": months(a.harvest), "sun": a.sun, "height_cm": a.height,
-        "notes": a.notes,
+        "quantity": a.qty, "notes": a.notes,
     })
     print(f"created {path.relative_to(DATA.parent)}")
 
@@ -326,6 +326,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("name")
     p.add_argument("--slug", help="file name (default: from name)")
     p.add_argument("--latin", default="")
+    p.add_argument("--qty", default="1")
     p.add_argument("--kind", default="flower", help="flower|vegetable|herb|fruit|...")
     p.add_argument("--supplier", default="Impecta")
     p.add_argument("--source", default="", help='e.g. "advent calendar 2026, day 5"')
