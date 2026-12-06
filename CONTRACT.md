@@ -34,6 +34,7 @@ Root: `data/` next to `garden.py`, overridable by env `GARDEN_DATA`. All files U
 | sow_indoor / sow_outdoor / harvest | list[int] | no | months 1–12, sorted, unique; harvest = bloom for flowers |
 | sun | str | no | full / partial / shade |
 | height_cm | int | no | |
+| image | str | no | relative path under data/, e.g. media/plants/<slug>.jpg.
 | notes | str | no | single line, `\n` escaped |
 
 Invariants: slug == filename stem == `slugify(name)` unless overridden; slug matches
@@ -61,6 +62,8 @@ on write, placed after the known keys.
 - `table(rows, cols)` — prints aligned columns, `(nothing yet)` if empty.
 - `need_plant(slug|None)` — exits with a message if a given slug does not exist.
 - `build_parser() -> ArgumentParser` — the whole CLI; also used by `contract_block()`.
+- run_ocr(image_paths: list[Path]) -> dict[Path, list[str]], parse_pouch_lines(lines: list[str], layout: str = "generic") -> dict
+- archive_plant_image(src: Path, slug: str, crop: str | None = None) -> str.
 - Command handlers: `cmd_<group>_<action>(a: argparse.Namespace) -> None`,
   wired via `p.set_defaults(func=…)`. Errors: `sys.exit("message")`.
 
@@ -80,6 +83,7 @@ CONTRACT.md                    this file
 README.md                      human quickstart
 data/plants/*.toml             catalogue
 data/{sowings,journal,batches}.csv
+data/media/plants/
 notebooks/sowing_calendar.py          marimo notebook -> GitHub Pages
 .github/workflows/validate.yml garden validate + contract check on push/PR
 .github/workflows/pages.yml    render notebook to Pages on push to main
@@ -100,7 +104,7 @@ Don't rewrite unrelated code. Point out any change that breaks existing data.
 <!-- BEGIN GENERATED: garden contract -->
 ### CLI (generated from argparse)
 ```
-garden plant add NAME [--slug SLUG] [--latin LATIN] [--kind KIND=flower] [--supplier SUPPLIER=Impecta] [--source SOURCE] [--color COLOR ...] [--cut] [--indoor INDOOR] [--outdoor OUTDOOR] [--harvest HARVEST] [--sun SUN] [--height HEIGHT] [--notes NOTES]  # add a variety
+garden plant add NAME [--slug SLUG] [--latin LATIN] [--qty QTY=1] [--kind KIND=flower] [--supplier SUPPLIER=Impecta] [--source SOURCE] [--color COLOR ...] [--cut] [--indoor INDOOR] [--outdoor OUTDOOR] [--harvest HARVEST] [--sun SUN] [--height HEIGHT] [--notes NOTES]  # add a variety
 garden plant list [--kind KIND] [--color COLOR] [--cut]  # list varieties
 garden plant show SLUG  # show one variety with history
 garden calendar [--month MONTH]  # what to sow/harvest this month
@@ -111,10 +115,12 @@ garden batch add KIND PRODUCT --quantity QUANTITY [--unit UNIT=l] [--ingredients
 garden batch list [--kind KIND]  # list batches
 garden validate  # check all data files (used by CI)
 garden contract [FILE] [--write]  # print/check the generated contract block
+garden pouch ingest IMAGES... [--pair-size PAIR_SIZE=2] [--layout LAYOUT=generic] [--name NAME] [--slug SLUG] [--supplier SUPPLIER] [--source SOURCE] [--image IMAGE] [--crop CROP] [--no-image] [--overwrite] [--dry-run]  # ingest front/back pouch images
+garden crop SLUG IMAGE [--crop CROP] [--dry-run]  # crop and archive a picture for a plant
 ```
 
 ### Plant TOML keys (write order)
-`name`, `latin`, `kind`, `supplier`, `source`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `notes`
+`name`, `latin`, `kind`, `supplier`, `source`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `notes`, `qty`, `image`
 
 ### CSV headers (exact, first line of each file)
 ```

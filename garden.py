@@ -31,8 +31,29 @@ CSV_SCHEMAS = {
 }
 PLANT_KEYS = ["name", "latin", "kind", "supplier", "source", "colors",
               "cut_flower", "sow_indoor", "sow_outdoor", "harvest",
-              "sun", "height_cm", "notes", "qty"]
+              "sun", "height_cm", "notes", "qty", "image"]
 MONTHS = "jan feb mar apr maj jun jul aug sep okt nov dec".split()
+
+MEDIA_DIR_NAME = "media/plants"
+
+LAYOUT_PROFILES: dict[str, dict] = {
+    "generic": {
+        "supplier": None,
+        "month_hints": {
+            "sow_indoor": ["förod", "indoor", "förkultur", "inne"],
+            "sow_outdoor": ["direktså", "outdoor", "friland", "ute"],
+            "harvest": ["blom", "skörd", "harvest", "bloom"],
+        },
+    },
+    "impecta": {
+        "supplier": "Impecta",
+        "month_hints": {
+            "sow_indoor": ["förodling", "förodla", "inne"],
+            "sow_outdoor": ["direktsådd", "direktså", "friland"],
+            "harvest": ["blomning", "skörd"],
+        },
+    },
+}
 
 
 # ---------- helpers ----------------------------------------------------------
@@ -395,8 +416,328 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("file", nargs="?")
     p.add_argument("--write", action="store_true")
     p.set_defaults(func=cmd_contract)
+
+    p_pouch = sub.add_parser("pouch", help="ingest seed pouches via OCR and archive pictures")
+    p_pouch_sub = p_pouch.add_subparsers(dest="pouch_cmd", required=True)
+    p_pouch_ing = p_pouch_sub.add_parser("ingest", help="ingest front/back pouch images")
+    p_pouch_ing.add_argument("images", nargs="+", help="sequence of pouch image paths")
+    p_pouch_ing.add_argument("--pair-size", type=int, default=2, help="images per pouch (default 2: front+back)")
+    p_pouch_ing.add_argument("--layout", choices=sorted(LAYOUT_PROFILES), default="generic", help="pouch layout profile")
+    p_pouch_ing.add_argument("--name", help="override detected plant name")
+    p_pouch_ing.add_argument("--slug", help="override plant slug")
+    p_pouch_ing.add_argument("--supplier", help="override supplier")
+    p_pouch_ing.add_argument("--source", help="source note (e.g. 'pouch batch 2026-12')")
+    p_pouch_ing.add_argument("--image", help="specific image path to archive instead of first in group")
+    p_pouch_ing.add_argument("--crop", help="crop box X,Y,W,H (pixels or 0..1 ratios)")
+    p_pouch_ing.add_argument("--no-image", action="store_true", help="skip archiving picture")
+    p_pouch_ing.add_argument("--overwrite", action="store_true", help="overwrite existing fields on existing plant")
+    p_pouch_ing.add_argument("--dry-run", action="store_true", help="parse and preview without writing files")
+    p_pouch_ing.set_defaults(func=cmd_pouch_ingest)
+
+    p_crop = sub.add_parser("crop", help="crop and archive a picture for a plant")
+    p_crop.add_argument("slug", help="existing plant slug")
+    p_crop.add_argument("image", help="source image path")
+    p_crop.add_argument("--crop", help="crop box X,Y,W,H (pixels or 0..1 ratios)")
+    p_crop.add_argument("--dry-run", action="store_true", help="preview without writing files")
+    p_crop.set_defaults(func=cmd_plant_crop)
+
     return ap
 
+
+def run_ocr(image_paths: list[Path]) -> dict[Path, list[str]]:
+    """Run the local `ocr` binary on one or more images and return lines per path."""
+    if not image_paths:
+        return {}
+    cmd = ["ocr", *[str(p) for p in image_paths]]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    except FileNotFoundError:
+        sys.exit("ocr command not found in PATH")
+    except subprocess.CalledProcessError as exc:
+        sys.exit(f"ocr failed: {exc.stderr.strip() or exc.returncode}")
+
+    out = proc.stdout
+    if len(image_paths) == 1:
+        lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+        return {image_paths[0]: lines}
+
+    grouped: dict[Path, list[str]] = {p: [] for p in image_paths}
+    current: Path | None = None
+    path_by_str = {str(p): p for p in image_paths}
+    for raw in out.splitlines():
+        line = raw.strip()
+        if line.startswith("==> ") and line.endswith(" <=="):
+            header = line[4:-4].strip()
+            current = path_by_str.get(header)
+            continue
+        if current is not None and line:
+            grouped[current].append(line)
+    return grouped
+
+
+def _parse_month_span(text: str) -> list[int]:
+    """Extract month numbers (1-12) from phrases like 'mar-apr', '3-5', or 'jun-aug'."""
+    month_map = {
+        "jan": 1, "januari": 1,
+        "feb": 2, "februari": 2,
+        "mar": 3, "mars": 3,
+        "apr": 4, "april": 4,
+        "maj": 5, "may": 5,
+        "jun": 6, "juni": 6,
+        "jul": 7, "juli": 7,
+        "aug": 8, "augusti": 8,
+        "sep": 9, "september": 9,
+        "okt": 10, "oktober": 10, "oct": 10,
+        "nov": 11, "november": 11,
+        "dec": 12, "december": 12,
+    }
+    lower = text.lower()
+    tokens: list[str] = []
+    for m in re.finditer(r"\b(\d{1,2}|[a-zåäö]+)\s*(?:-|–|—|till|to)\s*(\d{1,2}|[a-zåäö]+)\b", lower):
+        a_raw, b_raw = m.group(1), m.group(2)
+        a_num = int(a_raw) if a_raw.isdigit() else month_map.get(a_raw)
+        b_num = int(b_raw) if b_raw.isdigit() else month_map.get(b_raw)
+        if a_num and b_num and 1 <= a_num <= 12 and 1 <= b_num <= 12:
+            if a_num <= b_num:
+                rng = range(a_num, b_num + 1)
+            else:
+                rng = list(range(a_num, 13)) + list(range(1, b_num + 1))
+            tokens.extend(str(x) for x in rng)
+    for m in re.finditer(r"\b(1[0-2]|[1-9])\b", lower):
+        tokens.append(m.group(1))
+    for word, num in month_map.items():
+        if re.search(rf"\b{re.escape(word)}\b", lower):
+            tokens.append(str(num))
+    return months(",".join(tokens)) if tokens else []
+
+
+def parse_pouch_lines(lines: list[str], layout: str = "generic") -> dict:
+    """Heuristically extract plant fields from OCR lines using a layout profile."""
+    profile = LAYOUT_PROFILES.get(layout, LAYOUT_PROFILES["generic"])
+    data: dict = {}
+    if profile.get("supplier"):
+        data["supplier"] = profile["supplier"]
+
+    # Latin binomial heuristic: two capitalized/alpha words, often italicized/parenthesized
+    for line in lines:
+        m_latin = re.search(r"\b([A-ZÅÄÖ][a-zåäö]{2,})\s+([a-zåäö]{2,}(?:\s+[a-zåäö]{2,})?)\b", line)
+        if m_latin and "latin" not in data:
+            candidate = f"{m_latin.group(1)} {m_latin.group(2)}"
+            if not any(w in candidate.lower() for w in ("förodling", "direktsådd", "blomning", "impecta")):
+                data["latin"] = candidate
+                break
+
+    # Height in cm
+    for line in lines:
+        m_h = re.search(r"(?:höjd|height)?[:\s]*(\d{2,3})\s*cm\b", line.lower())
+        if m_h:
+            data["height_cm"] = int(m_h.group(1))
+            break
+
+    # Sun exposure
+    joined_lower = " ".join(lines).lower()
+    if any(k in joined_lower for k in ("sol", "full sun", "soligt")):
+        data["sun"] = "full"
+    elif any(k in joined_lower for k in ("halvskugga", "partial")):
+        data["sun"] = "partial"
+    elif any(k in joined_lower for k in ("skugga", "shade")):
+        data["sun"] = "shade"
+
+    # Months by layout hints
+    for field, hints in profile["month_hints"].items():
+        collected: list[int] = []
+        for idx, line in enumerate(lines):
+            ll = line.lower()
+            if any(h in ll for h in hints):
+                window = line
+                if idx + 1 < len(lines):
+                    window = f"{window} {lines[idx + 1]}"
+                collected.extend(_parse_month_span(window))
+        if collected:
+            data[field] = sorted(set(collected))
+
+    # Name fallback: first substantial non-header line that isn't purely numeric or latin
+    for line in lines:
+        cleaned = line.strip("•-*· ")
+        if len(cleaned) < 2 or cleaned.isdigit():
+            continue
+        if data.get("latin") and cleaned.lower() == data["latin"].lower():
+            continue
+        if re.fullmatch(r"[0-9\s\-–,./]+", cleaned):
+            continue
+        data["name"] = cleaned
+        break
+
+    return data
+
+
+def _get_image_dimensions(src: Path) -> tuple[int, int]:
+    """Return (width, height) in pixels using macOS `sips`."""
+    try:
+        proc = subprocess.run(
+            ["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(src)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except FileNotFoundError:
+        sys.exit("sips command not found (required for image cropping/conversion)")
+    except subprocess.CalledProcessError as exc:
+        sys.exit(f"sips failed inspecting {src}: {exc.stderr.strip() or exc.returncode}")
+
+    w = h = 0
+    for line in proc.stdout.splitlines():
+        parts = line.strip().split(":")
+        if len(parts) == 2:
+            key, val = parts[0].strip(), parts[1].strip()
+            if key == "pixelWidth" and val.isdigit():
+                w = int(val)
+            elif key == "pixelHeight" and val.isdigit():
+                h = int(val)
+    if w <= 0 or h <= 0:
+        sys.exit(f"could not determine pixel dimensions for {src}")
+    return w, h
+
+
+def _parse_crop_box(spec: str, img_w: int, img_h: int) -> tuple[int, int, int, int]:
+    """Parse 'x,y,w,h' as pixels (ints) or normalized 0..1 floats into pixel (x, y, w, h)."""
+    parts = [p.strip() for p in spec.split(",")]
+    if len(parts) != 4:
+        sys.exit("crop box must have 4 comma-separated values: X,Y,W,H")
+    try:
+        vals = [float(p) for p in parts]
+    except ValueError:
+        sys.exit("crop box values must be numbers")
+    x, y, w, h = vals
+    if all(0.0 <= v <= 1.0 for v in vals) and any(isinstance(v, float) and "." in p for v, p in zip(vals, parts)):
+        px, py, pw, ph = int(round(x * img_w)), int(round(y * img_h)), int(round(w * img_w)), int(round(h * img_h))
+    else:
+        px, py, pw, ph = int(round(x)), int(round(y)), int(round(w)), int(round(h))
+    if pw <= 0 or ph <= 0 or px < 0 or py < 0 or px + pw > img_w or py + ph > img_h:
+        sys.exit(f"invalid crop box ({px},{py},{pw},{ph}) for image size {img_w}x{img_h}")
+    return px, py, pw, ph
+
+
+def archive_plant_image(src: Path, slug: str, crop: str | None = None) -> str:
+    """Copy (and optionally crop) an image into data/media/plants/<slug>.<ext>.
+
+    Returns the path relative to data_dir() (e.g. 'media/plants/slug.jpg').
+    """
+    if not src.exists():
+        sys.exit(f"image not found: {src}")
+    dest_dir = data_dir() / MEDIA_DIR_NAME
+    dest_dir.mkdir(parents=True, exist_ok=True)
+
+    ext = src.suffix.lower()
+    if ext == ".heic" and crop:
+        ext = ".jpg"
+    if not ext:
+        ext = ".jpg"
+
+    dest = dest_dir / f"{slug}{ext}"
+    if crop:
+        img_w, img_h = _get_image_dimensions(src)
+        cx, cy, cw, ch = _parse_crop_box(crop, img_w, img_h)
+        # sips --cropOffset takes offset from top-left as 'y x' (row column)
+        fmt_args = ["-s", "format", "jpeg"] if ext in (".jpg", ".jpeg") else []
+        try:
+            subprocess.run(
+                [
+                    "sips",
+                    *fmt_args,
+                    "--cropToHeightWidth",
+                    str(ch),
+                    str(cw),
+                    "--cropOffset",
+                    str(cy),
+                    str(cx),
+                    str(src),
+                    "--out",
+                    str(dest),
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        except FileNotFoundError:
+            sys.exit("sips command not found (required for image cropping)")
+        except subprocess.CalledProcessError as exc:
+            sys.exit(f"sips crop failed for {src}: {exc.stderr.strip() or exc.returncode}")
+    else:
+        shutil.copy2(src, dest)
+
+    return f"{MEDIA_DIR_NAME}/{dest.name}"
+
+
+def cmd_pouch_ingest(a: argparse.Namespace) -> None:
+    """Ingest a sequence of front/back pouch images via OCR, layout rules, and image archiving."""
+    image_paths = [Path(p) for p in a.images]
+    for p in image_paths:
+        if not p.exists():
+            sys.exit(f"image not found: {p}")
+
+    step = a.pair_size
+    if step < 1:
+        sys.exit("--pair-size must be >= 1")
+
+    ocr_map = run_ocr(image_paths)
+    plants_dir = data_dir() / "plants"
+    plants_dir.mkdir(parents=True, exist_ok=True)
+    existing = load_plants()
+
+    created_or_updated: list[tuple[str, str, str]] = []
+    for i in range(0, len(image_paths), step):
+        group = image_paths[i : i + step]
+        combined_lines: list[str] = []
+        for img in group:
+            combined_lines.extend(ocr_map.get(img, []))
+
+        parsed = parse_pouch_lines(combined_lines, layout=a.layout)
+        name = a.name or parsed.get("name") or group[0].stem
+        slug = slugify(a.slug or name)
+        if not slug or not re.fullmatch(r"[a-z0-9-]+", slug):
+            sys.exit(f"invalid slug derived from {name!r}")
+
+        record: dict = dict(existing.get(slug, {}))
+        record["name"] = name
+        for k, v in parsed.items():
+            if k == "name":
+                continue
+            if k not in record or a.overwrite:
+                record[k] = v
+        if a.supplier:
+            record["supplier"] = a.supplier
+        if a.source:
+            record["source"] = a.source
+
+        # Archive picture (front/first image by default, or explicit --image)
+        pic_src = Path(a.image) if a.image else group[0]
+        if not a.no_image:
+            rel_img = archive_plant_image(pic_src, slug, crop=a.crop)
+            record["image"] = rel_img
+
+        if not a.dry_run:
+            write_toml(plants_dir / f"{slug}.toml", record)
+        created_or_updated.append((slug, record["name"], record.get("image", "-")))
+
+    table(
+        [{"slug": s, "name": n, "image": im} for s, n, im in created_or_updated],
+        ["slug", "name", "image"],
+    )
+
+
+def cmd_plant_crop(a: argparse.Namespace) -> None:
+    """Crop and archive a flower/plant picture for an existing plant slug."""
+    need_plant(a.slug)
+    src = Path(a.image)
+    rel_img = archive_plant_image(src, a.slug, crop=a.crop)
+    plants_dir = data_dir() / "plants"
+    path = plants_dir / f"{a.slug}.toml"
+    record = load_plants()[a.slug]
+    record["image"] = rel_img
+    if not a.dry_run:
+        write_toml(path, record)
+    print(f"{a.slug}: image -> {rel_img}")
 
 def main(argv=None):
     a = build_parser().parse_args(argv)
@@ -405,3 +746,5 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
+
+
