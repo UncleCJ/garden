@@ -1,0 +1,13 @@
+name = "Slöjsilja"
+latin = "Ammi majus"
+kind = "flower"
+supplier = "Impecta"
+source = "advent calendar"
+cut_flower = false
+sow_indoor = [3, 4]
+sow_outdoor = [4, 5, 6]
+harvest = [6, 7, 8]
+sun = "shaded"
+height_cm = 80
+notes = "10-20 dagar grodd, 30 cm mellan plantor, 1 cm under jordytan"
+quantity = "350"

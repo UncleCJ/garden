@@ -1,0 +1,13 @@
+name = "Spetsblad"
+latin = "Oxypetalum coeruleum"
+kind = "flower"
+supplier = "Impecta"
+source = "advent calendar"
+cut_flower = false
+sow_indoor = [1, 12]
+sow_outdoor = [2, 3]
+harvest = [7, 8, 9]
+sun = "shaded"
+height_cm = 80
+notes = "10-30 dagar grodd, 20 cm mellan plantor, i jordytan, ett-flerårig"
+quantity = "10"
