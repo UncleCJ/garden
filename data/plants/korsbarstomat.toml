@@ -1,0 +1,13 @@
+name = "Körsbärstomat"
+latin = "Solanum lycopersicum, F1 Vilma"
+kind = "vegetable"
+supplier = "Impecta"
+source = "advent calendar"
+cut_flower = false
+sow_indoor = [1, 2, 3]
+sow_outdoor = [2, 3, 4]
+harvest = [7, 8, 9, 10]
+sun = "full"
+height_cm = 30
+notes = "5-15 dagar grodd, 40 cm mellan plantor, 5 mm under jordytan"
+quantity = "40"
