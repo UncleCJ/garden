@@ -11,7 +11,7 @@
 - Single file `garden.py`, **Python ≥ 3.11, standard library only** (argparse, csv,
   tomllib, pathlib, datetime). Visualisation lives separately in marimo notebooks
   (`notebooks/*.py`, may use pandas/plotly via PEP 723 inline deps).
-- Notebooks are not rendered by GitHub; `pages.yml` exports `notebooks/calendar.py` to
+- Notebooks are not rendered by GitHub; `pages.yml` exports `notebooks/sowing_calendar.py` to
   static HTML on GitHub Pages on each push to main. Notebooks must run headless against
   `data/` (no interactive-only cells required to produce output) and tolerate empty data.
 - Plaintext data, human-editable, git-diff-friendly. Users edit files by hand too —
@@ -80,7 +80,7 @@ CONTRACT.md                    this file
 README.md                      human quickstart
 data/plants/*.toml             catalogue
 data/{sowings,journal,batches}.csv
-notebooks/calendar.py          marimo notebook -> GitHub Pages
+notebooks/sowing_calendar.py          marimo notebook -> GitHub Pages
 .github/workflows/validate.yml garden validate + contract check on push/PR
 .github/workflows/pages.yml    render notebook to Pages on push to main
 .github/pull_request_template.md

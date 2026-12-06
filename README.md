@@ -27,5 +27,5 @@ git push                       # CI checks it; dashboard updates
 
 ## More
 - `CONTRACT.md` — the full description of data and commands (also for AI sessions).
-- `notebooks/calendar.py` — charts; open with `uvx marimo edit --sandbox notebooks/calendar.py`.
+- `notebooks/sowing_calendar.py` — charts; open with `uvx marimo edit --sandbox notebooks/sowing_calendar.py`.
 - Dashboard: GitHub Pages for this repo (see Settings → Pages for the URL).
