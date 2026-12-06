@@ -34,9 +34,12 @@ Root: `data/` next to `garden.py`, overridable by env `GARDEN_DATA`. All files U
 | sow_indoor / sow_outdoor / harvest | list[int] | no | months 1–12, sorted, unique; harvest = bloom for flowers |
 | sun | str | no | full / partial / shade |
 | height_cm | int | no | |
+| qty | int | no | packets in stock, ≥ 0; `plant add --qty` defaults to 1 |
+| growing | str | no | cultivation instructions, single line, `\n` escaped |
+| image | str | no | path relative to data/: media/plants/<slug>.jpg; file must exist |
+| ocr_text | list[str] | no | raw OCR lines from the pouch, kept for reference |
 | notes | str | no | single line, `\n` escaped |
 
-Invariants: slug == filename stem == `slugify(name)` unless overridden; slug matches
 `[a-z0-9-]+`; empty values are omitted, not written as "". Unknown keys are preserved
 on write, placed after the known keys.
 
@@ -61,6 +64,16 @@ on write, placed after the known keys.
 - `table(rows, cols)` — prints aligned columns, `(nothing yet)` if empty.
 - `need_plant(slug|None)` — exits with a message if a given slug does not exist.
 - `build_parser() -> ArgumentParser` — the whole CLI; also used by `contract_block()`.
+- `run_ocr(image_paths: list[Path], quiet: bool = False) -> dict[Path, OcrPage]` — one `ocr --json` call; text, confidence and 0–1 top-left box per line, upright.
+- `title_line(page: OcrPage) -> str | None` — tallest non-brand text; usually the plant name.
+- `parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict` — no side effects; plant fields from OCR text.
+- `plant_image_path(slug: str) -> str` — `media/plants/<slug>.jpg`, relative to data/.
+- `archive_plant_image(src: Path, slug: str, crop: str | None = None, snap: bool = False) -> str | None (None when snapping finds no picture).` — runs tools/pouch-image; writes JPEG, returns `plant_image_path(slug)`.
+- `resolve_crop(spec: str | None, page: OcrPage | None) -> tuple[str | None, bool]` — `--crop` value (auto/none/X,Y,W,H) to box and snap.
+- `pick_front(group: list[Path], pages: dict[Path, OcrPage]) -> Path` — the photo with the largest name-like text.
+- `picture_box(page: OcrPage, min_gap: float = 0.2, margin: float = 0.03) -> str | None` — tallest text-free band as X,Y,W,H, or None.
+- `pick_layout(lines: list[str]) -> str`
+- `front_name(page: OcrPage, layout: str) -> tuple[str | None, str | None]`
 - Command handlers: `cmd_<group>_<action>(a: argparse.Namespace) -> None`,
   wired via `p.set_defaults(func=…)`. Errors: `sys.exit("message")`.
 
@@ -80,11 +93,15 @@ CONTRACT.md                    this file
 README.md                      human quickstart
 data/plants/*.toml             catalogue
 data/{sowings,journal,batches}.csv
+data/media/plants/<slug>.jpg   plant pictures (always JPEG)
 notebooks/sowing_calendar.py          marimo notebook -> GitHub Pages
+tools/pouch-image              picture tool: upright, straighten, crop, JPEG (Swift, compiled on first use)
 .github/workflows/validate.yml garden validate + contract check on push/PR
 .github/workflows/pages.yml    render notebook to Pages on push to main
 .github/pull_request_template.md
 ```
+Requires on macOS: `ocr` with `--json` on PATH, and `swiftc` (both tools compile on first use).
+`garden validate` and the contract check need neither, so CI on Linux is unaffected.
 
 ## 6. Known gaps / ideas (not implemented)
 Bouquet planner (cut flowers by colour × bloom month) · `beds.toml` garden map with
@@ -100,7 +117,7 @@ Don't rewrite unrelated code. Point out any change that breaks existing data.
 <!-- BEGIN GENERATED: garden contract -->
 ### CLI (generated from argparse)
 ```
-garden plant add NAME [--slug SLUG] [--latin LATIN] [--kind KIND=flower] [--supplier SUPPLIER=Impecta] [--source SOURCE] [--color COLOR ...] [--cut] [--indoor INDOOR] [--outdoor OUTDOOR] [--harvest HARVEST] [--sun SUN] [--height HEIGHT] [--notes NOTES]  # add a variety
+garden plant add NAME [--slug SLUG] [--latin LATIN] [--qty QTY=1] [--kind KIND=flower] [--supplier SUPPLIER=Impecta] [--source SOURCE] [--color COLOR ...] [--cut] [--indoor INDOOR] [--outdoor OUTDOOR] [--harvest HARVEST] [--sun SUN] [--height HEIGHT] [--notes NOTES]  # add a variety
 garden plant list [--kind KIND] [--color COLOR] [--cut]  # list varieties
 garden plant show SLUG  # show one variety with history
 garden calendar [--month MONTH]  # what to sow/harvest this month
@@ -111,10 +128,12 @@ garden batch add KIND PRODUCT --quantity QUANTITY [--unit UNIT=l] [--ingredients
 garden batch list [--kind KIND]  # list batches
 garden validate  # check all data files (used by CI)
 garden contract [FILE] [--write]  # print/check the generated contract block
+garden pouch ingest IMAGES... [--pair-size PAIR_SIZE=2] [--layout LAYOUT] [--name NAME] [--slug SLUG] [--supplier SUPPLIER] [--source SOURCE] [--image IMAGE] [--crop CROP] [--no-image] [--overwrite] [--dry-run] [--quiet]  # ingest front/back pouch images
+garden crop SLUG IMAGE [--crop CROP] [--dry-run]  # crop and archive a picture for a plant
 ```
 
 ### Plant TOML keys (write order)
-`name`, `latin`, `kind`, `supplier`, `source`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `notes`
+`name`, `latin`, `kind`, `supplier`, `source`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `notes`, `qty`, `growing`, `image`, `ocr_text`
 
 ### CSV headers (exact, first line of each file)
 ```

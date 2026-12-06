@@ -1,0 +1,175 @@
+#!/bin/sh
+# pouch-image: write a plant picture from a pouch photo as an upright JPEG (macOS, offline).
+#   pouch-image IN OUT [--box X,Y,W,H] [--snap]
+#     --box   crop: four 0-1 fractions, or four whole pixels, of the upright image, origin top-left
+#     --snap  after cropping, trim to the picture: the part that clearly differs from the paper
+#             colour at the crop's edge (at most 15 % per side); if none, nothing is written, exit 3
+# Compiled on first use to ~/.cache/garden/pouch-image-HASH, rebuilt when it changes (like ocr).
+set -eu
+
+[ $# -gt 0 ] && [ "$1" != -h ] && [ "$1" != --help ] || { sed -n '3,7s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+
+dir=${XDG_CACHE_HOME:-$HOME/.cache}/garden
+src=$(sed -n "/^: <<'__SWIFT__'$/,/^__SWIFT__$/{//!p}" "$0")
+hash=$(printf '%s\n' "$src" | shasum | cut -c1-12)
+bin=$dir/pouch-image-$hash
+if [ ! -x "$bin" ]; then
+    mkdir -p "$dir"
+    printf '%s\n' "$src" >"$dir/pouch-image.swift"
+    echo "pouch-image: compiling (once)" >&2
+    swiftc -O -o "$bin.tmp" "$dir/pouch-image.swift" && mv "$bin.tmp" "$bin"
+    find "$dir" -name 'pouch-image-*' ! -name "pouch-image-$hash" -delete
+fi
+exec "$bin" "$@"
+
+: <<'__SWIFT__'
+import CoreImage
+import Foundation
+import ImageIO
+
+func warn(_ msg: String) {
+    FileHandle.standardError.write("pouch-image: \(msg)\n".data(using: .utf8)!)
+}
+func fail(_ msg: String, _ code: Int32 = 1) -> Never { warn(msg); exit(code) }
+
+/// Move an image so its extent starts at (0, 0).
+func atOrigin(_ img: CIImage) -> CIImage {
+    img.transformed(by: CGAffineTransform(translationX: -img.extent.minX, y: -img.extent.minY))
+}
+
+/// Longest run of indices with value >= threshold, allowing gaps of up to maxGap below it.
+func longestRun(_ v: [Double], threshold: Double, maxGap: Int) -> ClosedRange<Int>? {
+    var best: ClosedRange<Int>?
+    var start = -1, last = -1
+    for (i, f) in v.enumerated() where f >= threshold {
+        if start < 0 || i - last - 1 > maxGap { start = i }
+        last = i
+        if best == nil || last - start > best!.upperBound - best!.lowerBound { best = start...last }
+    }
+    return best
+}
+
+/// The picture inside `image`: the longest run of rows, then of columns, whose pixels mostly differ
+/// clearly from the paper colour (the median of the image's outer edge). Nil if nothing big enough.
+func pictureBounds(in image: CIImage) -> CGRect? {
+    let scale = min(1, 400 / max(image.extent.width, image.extent.height))
+    let small = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+    guard let cg = CIContext().createCGImage(small, from: small.extent.integral) else { return nil }
+    let w = cg.width, h = cg.height
+    guard w > 10, h > 10 else { return nil }
+    var px = [UInt8](repeating: 0, count: w * h * 4)
+    let drawn: Bool = px.withUnsafeMutableBytes { buf in
+        guard let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8,
+                                  bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return true
+    }
+    guard drawn else { return nil }
+    // in px, row 0 is the top of the image
+    func rgb(_ x: Int, _ y: Int) -> (Double, Double, Double) {
+        let i = (y * w + x) * 4
+        return (Double(px[i]), Double(px[i + 1]), Double(px[i + 2]))
+    }
+
+    let ring = max(1, min(w, h) / 50)
+    var rs: [Double] = [], gs: [Double] = [], bs: [Double] = []
+    for y in 0..<h {
+        for x in 0..<w where x < ring || x >= w - ring || y < ring || y >= h - ring {
+            let (r, g, b) = rgb(x, y)
+            rs.append(r); gs.append(g); bs.append(b)
+        }
+    }
+    func median(_ v: [Double]) -> Double { v.sorted()[v.count / 2] }
+    let paper = (median(rs), median(gs), median(bs))
+
+    var mask = [Bool](repeating: false, count: w * h)
+    for y in 0..<h {
+        for x in 0..<w {
+            let (r, g, b) = rgb(x, y)
+            let d = ((r - paper.0) * (r - paper.0) + (g - paper.1) * (g - paper.1)
+                     + (b - paper.2) * (b - paper.2)).squareRoot()
+            mask[y * w + x] = d > 60
+        }
+    }
+    let rowShare = (0..<h).map { y in Double((0..<w).filter { mask[y * w + $0] }.count) / Double(w) }
+    guard let rows = longestRun(rowShare, threshold: 0.35, maxGap: max(1, h / 50)) else { return nil }
+    let colShare = (0..<w).map { x in Double(rows.filter { mask[$0 * w + x] }.count) / Double(rows.count) }
+    guard let cols = longestRun(colShare, threshold: 0.35, maxGap: max(1, w / 50)) else { return nil }
+    // too small to be the picture: there is none (e.g. a text-only pouch)
+    guard rows.count >= h / 5, cols.count >= w / 5 else { return nil }
+    // Trim each side only a little: the crop holds the picture plus margins, so a big cut means
+    // part of the picture is close to the paper's colour. Keep the crop's edge on that side.
+    let maxX = w * 15 / 100, maxY = h * 15 / 100
+    let left = cols.lowerBound <= maxX ? cols.lowerBound : 0
+    let right = w - 1 - cols.upperBound <= maxX ? cols.upperBound : w - 1
+    let top = rows.lowerBound <= maxY ? rows.lowerBound : 0
+    let bottom = h - 1 - rows.upperBound <= maxY ? rows.upperBound : h - 1
+
+    // back to full-size Core Image coordinates (origin bottom-left)
+    let sx = image.extent.width / CGFloat(w), sy = image.extent.height / CGFloat(h)
+    return CGRect(x: CGFloat(left) * sx, y: CGFloat(h - 1 - bottom) * sy,
+                  width: CGFloat(right - left + 1) * sx, height: CGFloat(bottom - top + 1) * sy)
+        .intersection(image.extent).integral
+}
+
+var snap = false
+var boxSpec: String?
+var files: [String] = []
+var args = CommandLine.arguments.dropFirst().makeIterator()
+while let arg = args.next() {
+    switch arg {
+    case "--snap": snap = true
+    case "--box":
+        guard let v = args.next() else { fail("--box needs X,Y,W,H", 2) }
+        boxSpec = v
+    default: files.append(arg)
+    }
+}
+guard files.count == 2 else { fail("usage: pouch-image IN OUT [--box X,Y,W,H] [--snap]", 2) }
+
+guard let loaded = CIImage(contentsOf: URL(fileURLWithPath: files[0]),
+                           options: [.applyOrientationProperty: true]) else {
+    fail("\(files[0]): cannot read image")
+}
+// Pixels are now upright. Drop the file's metadata, or its rotation flag would make
+// every viewer of the output rotate the image a second time.
+var image = atOrigin(loaded).settingProperties([:])
+
+if let spec = boxSpec {
+    let v = spec.split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces)) }
+    guard v.count == 4, let x = v[0], let y = v[1], let w = v[2], let h = v[3] else {
+        fail("--box needs four numbers X,Y,W,H, got \(spec)", 2)
+    }
+    let W = Double(image.extent.width), H = Double(image.extent.height)
+    let isFraction = [x, y, w, h].allSatisfy { (0.0...1.0).contains($0) }
+    guard isFraction || [x, y, w, h].allSatisfy({ $0 == $0.rounded() }) else {
+        fail("--box: use four 0-1 fractions or four whole pixel values, not a mix", 2)
+    }
+    let (px, py, pw, ph) = isFraction ? (x * W, y * H, w * W, h * H) : (x, y, w, h)
+    guard pw > 0, ph > 0, px >= 0, py >= 0, px + pw <= W + 0.5, py + ph <= H + 0.5 else {
+        fail("--box \(spec) does not fit the \(Int(W))x\(Int(H)) image", 2)
+    }
+    // Core Image's origin is bottom-left; the box is given from the top-left
+    let rect = CGRect(x: px, y: H - py - ph, width: pw, height: ph).intersection(image.extent).integral
+    image = atOrigin(image.cropped(to: rect))
+}
+
+if snap {
+    guard let rect = pictureBounds(in: image) else {
+        warn("\(files[0]): no picture found")
+        exit(3)
+    }
+    image = atOrigin(image.cropped(to: rect))
+}
+
+do {
+    try CIContext().writeJPEGRepresentation(
+        of: image,
+        to: URL(fileURLWithPath: files[1]),
+        colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+        options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.9])
+} catch {
+    fail("\(files[1]): cannot write: \(error.localizedDescription)")
+}
+__SWIFT__
