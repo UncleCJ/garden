@@ -1,0 +1,12 @@
+name = "Slanggurka - Beth Alpha"
+latin = "Cucumis sativus"
+kind = "vegetable"
+supplier = "Impecta"
+article = "9145"
+sow_indoor = [2, 3, 4]
+harvest = [8, 9]
+sun = "full"
+notes = "Salladsgurka. Saftig och krispig sort för färskkonsumtion och inläggning. Får 17-20 cm långa, mörkgröna frukter. Lång skördetid. För friland och växthus."
+growing = "Förkultiveras inomhus i planteringsjord. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Placera i ca 25 grader, efter groning 16-20 grader. Utplanteras efter avhärdning när frostrisken är över. Ta bort tillväxtpunkten efter 5-7 blad och bind upp sidoskotten. Odlas på varmt utomhusläge eller i växthus. Skördas efterhand."
+image = "media/plants/slanggurka-beth-alpha.jpg"
+ocr_text = ["ERKULTVER", "impecta", "HANDEL", "Impecta Fröhandel - den naturligá frökällan", "sich:", "1E42", "fors. 9/2026", "B", "Sădjup: 1-2 cm", "Grotid: 5-15 dagar", "Ettårig", "Radavstånd: 100 cm", "Plantavstånd: 50 cm", "Portion: 35 frö", "Lägsta garanterad grobarhet: 80 %", "EU:s regler St:utsäde", "FSC", "MIX", "Paper | Supporting", "responaible forestry", "FSC® C047278", "7 332756 091456", "Impecta Fröhandel SE-643 98 JULITA", "www.impecta.se tel. 0150-923 31"]
