@@ -8,5 +8,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: pip install ruff && ruff check garden.py
       - run: python garden.py validate
       - run: python garden.py contract CONTRACT.md
