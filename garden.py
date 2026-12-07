@@ -39,7 +39,7 @@ CSV_SCHEMAS = {
 PLANT_KEYS = [
     "name", "latin", "kind", "supplier", "source", "article", "colors", "cut_flower",
     "sow_indoor", "sow_outdoor", "harvest", "sun", "height_cm", "notes",
-    "qty", "growing", "image", "ocr_text",
+    "qty", "growing", "image", "links", "ocr_text",
 ]
 
 SUN = ("full", "partial", "shade")
@@ -696,7 +696,7 @@ def cmd_plant_add(a):
         "source": a.source, "colors": a.color or [], "cut_flower": a.cut,
         "sow_indoor": months(a.indoor), "sow_outdoor": months(a.outdoor),
         "harvest": months(a.harvest), "sun": a.sun, "height_cm": a.height,
-        "qty": a.qty, "notes": a.notes,
+        "qty": a.qty, "notes": a.notes, "links": a.link or [],
     })
     print(f"created {path.relative_to(DATA.parent)}")
 
@@ -780,7 +780,7 @@ def cmd_batch_list(a):
 
 
 def _check_plant_fields(slug: str, rec: dict) -> list[str]:
-    """Checks for qty, sun, article, growing, image and ocr_text (see CONTRACT.md)."""
+    """Checks for qty, sun, article, growing, image, links and ocr_text (see CONTRACT.md)."""
     errs = []
     if "article" in rec and not isinstance(rec["article"], str):
         errs.append(f"{slug}: article must be a string")
@@ -797,6 +797,10 @@ def _check_plant_fields(slug: str, rec: dict) -> list[str]:
             errs.append(f"{slug}: image must be a relative path inside data/")
         elif not (DATA / img).is_file():
             errs.append(f"{slug}: image not found: {img}")
+    links = rec.get("links")
+    if links is not None and not (isinstance(links, list)
+                                  and all(isinstance(u, str) and u.startswith("https://") for u in links)):
+        errs.append(f"{slug}: links must be a list of https:// URLs")
     ocr = rec.get("ocr_text")
     if ocr is not None and not (isinstance(ocr, list) and all(isinstance(s, str) for s in ocr)):
         errs.append(f"{slug}: ocr_text must be a list of strings")
@@ -1077,6 +1081,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--sun", default="", choices=["", *SUN], help="full|partial|shade")
     p.add_argument("--height", type=int, help="cm")
     p.add_argument("--notes", default="")
+    p.add_argument("--link", action="append", help="https:// URL of a public page; repeatable")
     p.set_defaults(func=cmd_plant_add)
     p = psub.add_parser("list", help="list varieties")
     p.add_argument("--kind")

@@ -1,4 +1,4 @@
-# garden — contract v0.4
+# garden — contract v0.5
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -12,7 +12,7 @@
   tomllib, pathlib, datetime). Visualisation lives separately in marimo notebooks
   (`notebooks/*.py`, may use pandas/plotly via PEP 723 inline deps).
 - Notebooks are not rendered by GitHub; `pages.yml` exports `notebooks/sowing_calendar.py` to
-  static HTML on GitHub Pages on each push to main. Notebooks must run headless against
+  static HTML on GitHub Pages on each push to main. Plant pictures are embedded in that page. Notebooks must run headless against
   `data/` (no interactive-only cells required to produce output) and tolerate empty data.
 - Plaintext data, human-editable, git-diff-friendly. Users edit files by hand too —
   code must tolerate missing optional fields.
@@ -38,6 +38,7 @@ Root: `data/` next to `garden.py`, overridable by env `GARDEN_DATA`. All files U
 | qty | int | no | seeds (or pellets) in the pouch, ≥ 0; read from "Portion: 150 frö" by `pouch ingest` |
 | growing | str | no | cultivation instructions, single line, `\n` escaped |
 | image | str | no | path relative to data/: media/plants/<slug>.jpg; file must exist |
+| links | list[str] | no | https:// URLs of public pages (Swedish Wikipedia, the supplier's product page …); labelled by domain |
 | ocr_text | list[str] | no | OCR lines from the pouch that no field was read from, kept for reference |
 | notes | str | no | single line, `\n` escaped |
 
@@ -122,7 +123,7 @@ Don't rewrite unrelated code. Point out any change that breaks existing data.
 <!-- BEGIN GENERATED: garden contract -->
 ### CLI (generated from argparse)
 ```
-garden plant add NAME [--slug SLUG] [--latin LATIN] [--qty QTY] [--kind KIND=flower] [--supplier SUPPLIER=Impecta] [--source SOURCE] [--color COLOR ...] [--cut] [--indoor INDOOR] [--outdoor OUTDOOR] [--harvest HARVEST] [--sun SUN] [--height HEIGHT] [--notes NOTES]  # add a variety
+garden plant add NAME [--slug SLUG] [--latin LATIN] [--qty QTY] [--kind KIND=flower] [--supplier SUPPLIER=Impecta] [--source SOURCE] [--color COLOR ...] [--cut] [--indoor INDOOR] [--outdoor OUTDOOR] [--harvest HARVEST] [--sun SUN] [--height HEIGHT] [--notes NOTES] [--link LINK ...]  # add a variety
 garden plant list [--kind KIND] [--color COLOR] [--cut]  # list varieties
 garden plant show SLUG  # show one variety with history
 garden calendar [--month MONTH]  # what to sow/harvest this month
@@ -138,7 +139,7 @@ garden crop SLUG IMAGE [--crop CROP] [--dry-run]  # crop and archive a picture f
 ```
 
 ### Plant TOML keys (write order)
-`name`, `latin`, `kind`, `supplier`, `source`, `article`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `notes`, `qty`, `growing`, `image`, `ocr_text`
+`name`, `latin`, `kind`, `supplier`, `source`, `article`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `notes`, `qty`, `growing`, `image`, `links`, `ocr_text`
 
 ### CSV headers (exact, first line of each file)
 ```
@@ -149,6 +150,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.5 (2026-12-07) — `links` key; the Pages notebook shows each plant as a card with its picture.
 - v0.4 (2026-12-07) — pouch ingest and pictures; `article` key; `qty` is seeds in the pouch (was written as `quantity`); `sun` checked; month grids read from the photo.
 - v0.3 (2026-12-05) — GitHub Pages notebook export, repo layout section.
 - v0.2 (2026-12-05) — `contract` command, `iso_date`, `build_parser()`.
