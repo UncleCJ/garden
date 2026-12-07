@@ -93,7 +93,9 @@ def _(data, mo, plants):
 
     def link_label(url):
         host = urlparse(url).hostname or url
-        return "Wikipedia" if host.endswith("wikipedia.org") else host.removeprefix("www.")
+        if host.endswith("wikipedia.org"):
+            return "Wikipedia"
+        return "POWO" if host == "powo.science.kew.org" else host.removeprefix("www.")
 
     def credit(p):
         """'author, licence, https://source' -> a small line under the picture, source as a link."""

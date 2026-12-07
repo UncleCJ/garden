@@ -690,10 +690,14 @@ def grid_months(page: OcrPage) -> tuple[dict[str, list[int]], set[str]]:
 # ---------- links: public pages about a plant --------------------------------
 # Found over the network, printed for review, written with --write. Swedish Wikipedia by
 # Latin name (its redirects map 'Coriandrum sativum' to 'Koriander'), else by the Swedish
-# name, which also catches OCR errors in the Latin, else by the genus. A supplier's product page from its
+# name, which also catches OCR errors in the Latin, else by the genus. Plants of the World
+# Online (Kew) by Latin name, through Wikidata's POWO identifiers (property P5037): POWO's
+# own API sits behind a bot check. A supplier's product page from its
 # sitemap, accepted only if the page shows the plant's article number.
 WIKIPEDIA = "https://sv.wikipedia.org"
-USER_AGENT = "garden/0.5 (plaintext garden catalogue)"
+POWO = "https://powo.science.kew.org/taxon/"
+WIKIDATA_SPARQL = "https://query.wikidata.org/sparql"
+USER_AGENT = "garden/0.7 (plaintext garden catalogue)"
 SUPPLIER_PAGES = {
     "Impecta": {"sitemap": "https://www.impecta.se/sitemap.xml",
                 "article": r"/artiklar/(?:zoom/)?{article}[._]"},   # product picture file names
@@ -751,6 +755,19 @@ def wikipedia_links(recs: dict[str, dict]) -> dict[str, str]:
     return links
 
 
+def powo_links(recs: dict[str, dict]) -> dict[str, str]:
+    """{slug: POWO taxon page} for plants whose exact Latin name Wikidata knows; one query."""
+    names = {rec["latin"] for rec in recs.values() if rec.get("latin")}
+    if not names:
+        return {}
+    values = " ".join(json.dumps(n) for n in sorted(names))
+    query = f"SELECT ?name ?powo WHERE {{ VALUES ?name {{ {values} }} ?item wdt:P225 ?name; wdt:P5037 ?powo. }}"
+    url = f"{WIKIDATA_SPARQL}?{urllib.parse.urlencode({'query': query, 'format': 'json'})}"
+    rows = json.loads(_fetch(url) or "{}").get("results", {}).get("bindings", [])
+    ids = {r["name"]["value"]: r["powo"]["value"] for r in rows}
+    return {slug: POWO + ids[rec["latin"]] for slug, rec in recs.items() if rec.get("latin") in ids}
+
+
 def _sitemap(supplier: str) -> list[str]:
     text = _fetch(SUPPLIER_PAGES[supplier]["sitemap"]) or ""
     return re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", text)
@@ -770,24 +787,27 @@ def supplier_link(slug: str, rec: dict, sitemap: list[str]) -> str | None:
 
 
 def cmd_plant_links(a: argparse.Namespace) -> None:
-    """Find Wikipedia and supplier pages for plants; add the new ones to `links` with --write."""
+    """Find Wikipedia, POWO and supplier pages for plants; with --write, add a link for each site
+    the plant does not link to yet (an existing, perhaps hand-picked, link is kept)."""
     plants = load_plants()
     for slug in a.slugs:
         need_plant(slug)
     slugs = a.slugs or sorted(plants)
     sitemaps = {s: _sitemap(s) for s in {plants[s].get("supplier") for s in slugs} if s in SUPPLIER_PAGES}
     wiki = wikipedia_links({s: plants[s] for s in slugs})
+    powo = powo_links({s: plants[s] for s in slugs})
     rows = []
     for slug in slugs:
         rec = plants[slug]
-        found = [wiki.get(slug), supplier_link(slug, rec, sitemaps.get(rec.get("supplier"), []))]
-        new = [u for u in found if u and u not in rec.get("links", [])]
+        found = [wiki.get(slug), supplier_link(slug, rec, sitemaps.get(rec.get("supplier"), [])), powo.get(slug)]
+        have = {urllib.parse.urlparse(u).hostname for u in rec.get("links", [])}
+        new = [u for u in found if u and urllib.parse.urlparse(u).hostname not in have]   # one per site
         if a.write and new:
             write_toml(PLANTS / f"{slug}.toml", rec | {"links": [*rec.get("links", []), *new]})
         rows.append({"slug": slug, "wikipedia": found[0] or "-",
                      "supplier": found[1].split("://", 1)[-1] if found[1] else "-",
-                     "new": len(new)})
-    table(rows, ["slug", "wikipedia", "supplier", "new"])
+                     "powo": found[2].rsplit(":", 2)[-1] if found[2] else "-", "new": len(new)})
+    table(rows, ["slug", "wikipedia", "supplier", "powo", "new"])
     if not a.write:
         print("not written: add --write to save the new links", file=sys.stderr)
 
@@ -1205,7 +1225,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = psub.add_parser("show", help="show one variety with history")
     p.add_argument("slug")
     p.set_defaults(func=cmd_plant_show)
-    p = psub.add_parser("links", help="find Wikipedia and supplier pages (network)")
+    p = psub.add_parser("links", help="find Wikipedia, POWO and supplier pages (network)")
     p.add_argument("slugs", nargs="*", help="plants (default: all)")
     p.add_argument("--write", action="store_true", help="add the new links to the plant files")
     p.set_defaults(func=cmd_plant_links)
