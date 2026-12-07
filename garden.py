@@ -1067,12 +1067,14 @@ def _same_pouch(plants: dict[str, dict], fields: dict) -> str | None:
 
 
 def _merge(record: dict, fields: dict, name: str, a: argparse.Namespace) -> dict:
-    """Fields into an existing record: kept as they are unless --overwrite; flags always win."""
+    """Fields into an existing record: kept as they are unless --overwrite names them (or is
+    given bare, for all); flags always win."""
     record = dict(record)
-    if a.name or a.overwrite or "name" not in record:
+    replace = set(PLANT_KEYS) if a.overwrite == "all" else set((a.overwrite or "").split(","))
+    if a.name or "name" in replace or "name" not in record:
         record["name"] = name
     for k, v in fields.items():
-        if k != "name" and (k not in record or a.overwrite):
+        if k != "name" and (k not in record or k in replace):
             record[k] = v
     if a.supplier:
         record["supplier"] = a.supplier
@@ -1266,7 +1268,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_pouch_ing.add_argument("--image", help="image to archive instead of the front (single pouch)")
     _add_picture_args(p_pouch_ing)
     p_pouch_ing.add_argument("--no-image", action="store_true", help="skip archiving picture")
-    p_pouch_ing.add_argument("--overwrite", action="store_true", help="overwrite existing fields on existing plant")
+    p_pouch_ing.add_argument("--overwrite", nargs="?", const="all", metavar="FIELDS",
+                             help="replace existing fields of an existing plant: all, or e.g. latin,notes")
     p_pouch_ing.add_argument("--dry-run", action="store_true", help="parse and preview without writing files")
     p_pouch_ing.add_argument("--quiet", action="store_true", help="suppress progress output on stderr")
     p_pouch_ing.set_defaults(func=cmd_pouch_ingest)

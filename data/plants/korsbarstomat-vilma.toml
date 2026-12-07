@@ -1,5 +1,5 @@
 name = "Körsbärstomat - Vilma"
-latin = "Solanum lycopersicum, F1 Vilma"
+latin = "Solanum lycopersicum"
 kind = "vegetable"
 supplier = "Impecta"
 source = "advent calendar"
@@ -9,7 +9,7 @@ sow_indoor = [2, 3, 4]
 harvest = [7, 8, 9, 10]
 sun = "full"
 height_cm = 30
-notes = "5-15 dagar grodd, 40 cm mellan plantor, 5 mm under jordytan"
+notes = "En riktig kruktomat med kompakt och stabilt upprätt växtsätt för krukor och lådor. Ger mängder av små, röda, söta frukter på ca 20 gram. Odlas inomhus, i växthus eller på varmt uteläge."
 qty = 40
 growing = "Förkultiveras inomhus i krukor.februari-april. Fyll krukorna med 2/3 planteringsjord och 1/3 såjord ovanpå. Håll sådden vid 22-25 grader, efter groning 18-20 grader och så ljust som möjligt. Utplanteras efter avhärdning i växthus eller på varmt frilandsläge när frostrisken är över. Busktomat. Stödjes, vid behov. Behöver ej tjyvas."
 image = "media/plants/korsbarstomat-vilma.jpg"

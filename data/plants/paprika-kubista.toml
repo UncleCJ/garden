@@ -1,5 +1,5 @@
 name = "Paprika - Kubista"
-latin = "Capsicum annuum, F1 Kubista"
+latin = "Capsicum annuum"
 kind = "vegetable"
 supplier = "Impecta"
 source = "advent calendar"
@@ -9,7 +9,7 @@ sow_indoor = [2, 3]
 harvest = [7, 8, 9]
 sun = "full"
 height_cm = 50
-notes = "20-30 dagar grodd, 40 cm mellan plantor, i jordytan"
+notes = "Stora, blockformade, orange frukter på upp till 190 gram. Tjockväggig och krispig med mild smak. Används färsk eller tillagad. För växthus eller i krukor och lådor på varmt utelage."
 qty = 20
 growing = "Förkultiveras inomhus i såjord. Ljusgroende. Fukta jorden före sådd och tryck lätt ned fröerna på ytan. Transparent täckning försedd med lufthăl, alternativt Tufta regelbundet. Placeras i 20-25 grader, Ijust och något svalare efter groning. Utplanteras efter avhärdning när frostrisken är över. För varmt uteläge, växthus eller liknande."
 image = "media/plants/paprika-kubista.jpg"

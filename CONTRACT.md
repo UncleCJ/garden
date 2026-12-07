@@ -1,4 +1,4 @@
-# garden — contract v0.6
+# garden — contract v0.7
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -138,7 +138,7 @@ garden batch add KIND PRODUCT --quantity QUANTITY [--unit UNIT=l] [--ingredients
 garden batch list [--kind KIND]  # list batches
 garden validate  # check all data files (used by CI)
 garden contract [FILE] [--write]  # print/check the generated contract block
-garden pouch ingest IMAGES... [--pair-size PAIR_SIZE=2] [--layout LAYOUT] [--name NAME] [--slug SLUG] [--supplier SUPPLIER] [--source SOURCE] [--image IMAGE] [--crop CROP] [--no-image] [--overwrite] [--dry-run] [--quiet]  # ingest front/back pouch images
+garden pouch ingest IMAGES... [--pair-size PAIR_SIZE=2] [--layout LAYOUT] [--name NAME] [--slug SLUG] [--supplier SUPPLIER] [--source SOURCE] [--image IMAGE] [--crop CROP] [--no-image] [--overwrite FIELDS] [--dry-run] [--quiet]  # ingest front/back pouch images
 garden crop SLUG IMAGE [--crop CROP] [--dry-run]  # crop and archive a picture for a plant
 ```
 
@@ -154,6 +154,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.7 (2026-12-07) — `pouch ingest --overwrite FIELDS`; Pages without code.
 - v0.6 (2026-12-07) — `plant links`: Wikipedia and supplier pages found and checked.
 - v0.5 (2026-12-07) — `links` key; the Pages notebook shows each plant as a card with its picture.
 - v0.4 (2026-12-07) — pouch ingest and pictures; `article` key; `qty` is seeds in the pouch (was written as `quantity`); `sun` checked; month grids read from the photo.
