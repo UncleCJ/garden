@@ -23,6 +23,9 @@ import subprocess
 import sys
 import tomllib
 import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -684,6 +687,111 @@ def grid_months(page: OcrPage) -> tuple[dict[str, list[int]], set[str]]:
     return {k: sorted(set(v)) for k, v in found.items() if v}, used
 
 
+# ---------- links: public pages about a plant --------------------------------
+# Found over the network, printed for review, written with --write. Swedish Wikipedia by
+# Latin name (its redirects map 'Coriandrum sativum' to 'Koriander'), else by the Swedish
+# name, which also catches OCR errors in the Latin, else by the genus. A supplier's product page from its
+# sitemap, accepted only if the page shows the plant's article number.
+WIKIPEDIA = "https://sv.wikipedia.org"
+USER_AGENT = "garden/0.5 (plaintext garden catalogue)"
+SUPPLIER_PAGES = {
+    "Impecta": {"sitemap": "https://www.impecta.se/sitemap.xml",
+                "article": r"/artiklar/(?:zoom/)?{article}[._]"},   # product picture file names
+}
+
+
+def _fetch(url: str) -> str | None:
+    """A page's text, or None if it is missing; one retry, as the home connection drops at times."""
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    for attempt in (1, 2):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                return resp.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if attempt == 2:
+                sys.exit(f"{url}: HTTP {e.code}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            if attempt == 2:
+                sys.exit(f"{url}: {e}")
+    return None
+
+
+def _wiki_titles(rec: dict) -> list[str]:
+    """Latin name, Swedish name, then the genus: the most specific article that exists wins."""
+    latin = rec.get("latin", "")
+    return [t for t in (latin, rec.get("name", "").split(" - ")[0], latin.split(" ")[0]) if t]
+
+
+def wikipedia_links(recs: dict[str, dict]) -> dict[str, str]:
+    """{slug: Swedish Wikipedia article} for the Latin name, else the Swedish name, else the genus.
+
+    One API call per 50 titles (Wikipedia rate-limits single lookups); disambiguation pages skipped.
+    """
+    titles = sorted({t for rec in recs.values() for t in _wiki_titles(rec)})
+    renamed: dict[str, str] = {}
+    found: set[str] = set()
+    for i in range(0, len(titles), 50):
+        query = urllib.parse.urlencode({"action": "query", "format": "json", "redirects": 1,
+                                        "prop": "pageprops", "ppprop": "disambiguation",
+                                        "titles": "|".join(titles[i:i + 50])})
+        data = json.loads(_fetch(f"{WIKIPEDIA}/w/api.php?{query}") or "{}").get("query", {})
+        renamed |= {r["from"]: r["to"] for r in data.get("normalized", []) + data.get("redirects", [])}
+        found |= {p["title"] for p in data.get("pages", {}).values()
+                  if "missing" not in p and "disambiguation" not in p.get("pageprops", {})}
+    links = {}
+    for slug, rec in recs.items():
+        for title in _wiki_titles(rec):
+            while title in renamed:
+                title = renamed[title]
+            if title in found:
+                links[slug] = f"{WIKIPEDIA}/wiki/{urllib.parse.quote(title.replace(' ', '_'))}"
+                break
+    return links
+
+
+def _sitemap(supplier: str) -> list[str]:
+    text = _fetch(SUPPLIER_PAGES[supplier]["sitemap"]) or ""
+    return re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", text)
+
+
+def supplier_link(slug: str, rec: dict, sitemap: list[str]) -> str | None:
+    """The supplier's product page: a sitemap URL ending in the slug's words (F1 optional),
+    checked for the article number. None without an article number or a confirmed page."""
+    pages = SUPPLIER_PAGES.get(rec.get("supplier", ""))
+    if not pages or not rec.get("article"):
+        return None
+    words = set(slug.split("-")) - {"f1"}
+    candidates = sorted((u for u in sitemap if words <= set(u.rstrip("/").rsplit("/", 1)[-1].split("-"))),
+                        key=len)
+    pattern = pages["article"].format(article=re.escape(rec["article"]))
+    return next((u for u in candidates[:5] if re.search(pattern, _fetch(u) or "")), None)
+
+
+def cmd_plant_links(a: argparse.Namespace) -> None:
+    """Find Wikipedia and supplier pages for plants; add the new ones to `links` with --write."""
+    plants = load_plants()
+    for slug in a.slugs:
+        need_plant(slug)
+    slugs = a.slugs or sorted(plants)
+    sitemaps = {s: _sitemap(s) for s in {plants[s].get("supplier") for s in slugs} if s in SUPPLIER_PAGES}
+    wiki = wikipedia_links({s: plants[s] for s in slugs})
+    rows = []
+    for slug in slugs:
+        rec = plants[slug]
+        found = [wiki.get(slug), supplier_link(slug, rec, sitemaps.get(rec.get("supplier"), []))]
+        new = [u for u in found if u and u not in rec.get("links", [])]
+        if a.write and new:
+            write_toml(PLANTS / f"{slug}.toml", rec | {"links": [*rec.get("links", []), *new]})
+        rows.append({"slug": slug, "wikipedia": found[0] or "-",
+                     "supplier": found[1].split("://", 1)[-1] if found[1] else "-",
+                     "new": len(new)})
+    table(rows, ["slug", "wikipedia", "supplier", "new"])
+    if not a.write:
+        print("not written: add --write to save the new links", file=sys.stderr)
+
+
 # ---------- commands ---------------------------------------------------------
 def cmd_plant_add(a):
     slug = a.slug or slugify(a.name)
@@ -1091,6 +1199,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = psub.add_parser("show", help="show one variety with history")
     p.add_argument("slug")
     p.set_defaults(func=cmd_plant_show)
+    p = psub.add_parser("links", help="find Wikipedia and supplier pages (network)")
+    p.add_argument("slugs", nargs="*", help="plants (default: all)")
+    p.add_argument("--write", action="store_true", help="add the new links to the plant files")
+    p.set_defaults(func=cmd_plant_links)
 
     p = sub.add_parser("calendar", help="what to sow/harvest this month")
     p.add_argument("--month", type=int)

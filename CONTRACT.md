@@ -1,4 +1,4 @@
-# garden — contract v0.5
+# garden — contract v0.6
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -38,7 +38,7 @@ Root: `data/` next to `garden.py`, overridable by env `GARDEN_DATA`. All files U
 | qty | int | no | seeds (or pellets) in the pouch, ≥ 0; read from "Portion: 150 frö" by `pouch ingest` |
 | growing | str | no | cultivation instructions, single line, `\n` escaped |
 | image | str | no | path relative to data/: media/plants/<slug>.jpg; file must exist |
-| links | list[str] | no | https:// URLs of public pages (Swedish Wikipedia, the supplier's product page …); labelled by domain |
+| links | list[str] | no | https:// URLs of public pages (Swedish Wikipedia, the supplier's product page …); labelled by domain; `plant links --write` adds them |
 | ocr_text | list[str] | no | OCR lines from the pouch that no field was read from, kept for reference |
 | notes | str | no | single line, `\n` escaped |
 
@@ -80,6 +80,8 @@ on write, placed after the known keys.
 - `read_pouch(group: list[Path], pages: dict[Path, OcrPage], layout: str | None = None) -> tuple[Path, dict]` — (front, fields) for one pouch; months from labels, else from a month grid.
 - `grid_months(page: OcrPage) -> tuple[dict[str, list[int]], set[str]]` — ({"sow": …, "harvest": …}, OCR texts used) from a back's month grid: columns fitted to the header's month numbers, filled cells read by `sample_brightness`.
 - `sample_brightness(path: Path, points: list[tuple[float, float]]) -> list[float]` — brightness 0–1 around 0–1 points of the upright photo, via `pouch-image --sample`.
+- `wikipedia_links(recs: dict[str, dict]) -> dict[str, str]` — {slug: sv.wikipedia.org article} by Latin name, else Swedish name, else genus; one API call per 50 titles.
+- `supplier_link(slug: str, rec: dict, sitemap: list[str]) -> str | None` — the supplier's product page from its sitemap (`SUPPLIER_PAGES`), accepted only if it shows the plant's article number.
 - Command handlers: `cmd_<group>_<action>(a: argparse.Namespace) -> None`,
   wired via `p.set_defaults(func=…)`. Errors: `sys.exit("message")`.
 
@@ -107,6 +109,7 @@ tools/pouch-image              picture tool: upright, crop, trim to picture, JPE
 .github/pull_request_template.md
 ```
 Requires on macOS: `ocr` with `--json` on PATH, and `swiftc` (both tools compile on first use).
+`plant links` needs the network (stdlib urllib).
 `garden validate` and the contract check need neither, so CI on Linux is unaffected.
 
 ## 6. Known gaps / ideas (not implemented)
@@ -126,6 +129,7 @@ Don't rewrite unrelated code. Point out any change that breaks existing data.
 garden plant add NAME [--slug SLUG] [--latin LATIN] [--qty QTY] [--kind KIND=flower] [--supplier SUPPLIER=Impecta] [--source SOURCE] [--color COLOR ...] [--cut] [--indoor INDOOR] [--outdoor OUTDOOR] [--harvest HARVEST] [--sun SUN] [--height HEIGHT] [--notes NOTES] [--link LINK ...]  # add a variety
 garden plant list [--kind KIND] [--color COLOR] [--cut]  # list varieties
 garden plant show SLUG  # show one variety with history
+garden plant links SLUGS [--write]  # find Wikipedia and supplier pages (network)
 garden calendar [--month MONTH]  # what to sow/harvest this month
 garden sow PLANT [--qty QTY] [--where WHERE] [--date DATE=today] [--note NOTE]  # record a sowing
 garden log TEXT... [--plant PLANT] [--tag TAG ...] [--date DATE=today]  # write a journal entry
@@ -150,6 +154,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.6 (2026-12-07) — `plant links`: Wikipedia and supplier pages found and checked.
 - v0.5 (2026-12-07) — `links` key; the Pages notebook shows each plant as a card with its picture.
 - v0.4 (2026-12-07) — pouch ingest and pictures; `article` key; `qty` is seeds in the pouch (was written as `quantity`); `sun` checked; month grids read from the photo.
 - v0.3 (2026-12-05) — GitHub Pages notebook export, repo layout section.
