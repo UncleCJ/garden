@@ -42,7 +42,7 @@ CSV_SCHEMAS = {
 PLANT_KEYS = [
     "name", "latin", "kind", "supplier", "source", "article", "colors", "cut_flower",
     "sow_indoor", "sow_outdoor", "harvest", "sun", "height_cm", "notes",
-    "qty", "growing", "image", "links", "ocr_text",
+    "qty", "growing", "image", "image_credit", "links", "ocr_text",
 ]
 
 SUN = ("full", "partial", "shade")
@@ -888,7 +888,7 @@ def cmd_batch_list(a):
 
 
 def _check_plant_fields(slug: str, rec: dict) -> list[str]:
-    """Checks for qty, sun, article, growing, image, links and ocr_text (see CONTRACT.md)."""
+    """Checks for qty, sun, article, growing, image, image_credit, links and ocr_text (see CONTRACT.md)."""
     errs = []
     if "article" in rec and not isinstance(rec["article"], str):
         errs.append(f"{slug}: article must be a string")
@@ -909,6 +909,8 @@ def _check_plant_fields(slug: str, rec: dict) -> list[str]:
     if links is not None and not (isinstance(links, list)
                                   and all(isinstance(u, str) and u.startswith("https://") for u in links)):
         errs.append(f"{slug}: links must be a list of https:// URLs")
+    if "image_credit" in rec and not isinstance(rec["image_credit"], str):
+        errs.append(f"{slug}: image_credit must be a string")
     ocr = rec.get("ocr_text")
     if ocr is not None and not (isinstance(ocr, list) and all(isinstance(s, str) for s in ocr)):
         errs.append(f"{slug}: ocr_text must be a list of strings")
@@ -1115,7 +1117,9 @@ def cmd_pouch_ingest(a: argparse.Namespace) -> None:
             checks.append("updated")
         record = _merge(existing.get(slug, {}), fields, name, a)
 
-        if not a.no_image:
+        if record.get("image_credit"):
+            checks.append("kept credited picture")
+        elif not a.no_image:
             src = Path(a.image) if a.image else front
             crop, snap = resolve_crop(a.crop, pages[src])
             if crop is None and a.crop != "none":

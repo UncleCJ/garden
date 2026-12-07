@@ -38,6 +38,7 @@ Root: `data/` next to `garden.py`, overridable by env `GARDEN_DATA`. All files U
 | qty | int | no | seeds (or pellets) in the pouch, ≥ 0; read from "Portion: 150 frö" by `pouch ingest` |
 | growing | str | no | cultivation instructions, single line, `\n` escaped |
 | image | str | no | path relative to data/: media/plants/<slug>.jpg; file must exist |
+| image_credit | str | no | for a picture not from our pouch: "author, licence, https://source"; `pouch ingest` then keeps the picture |
 | links | list[str] | no | https:// URLs of public pages (Swedish Wikipedia, the supplier's product page …); labelled by domain; `plant links --write` adds them |
 | ocr_text | list[str] | no | OCR lines from the pouch that no field was read from, kept for reference |
 | notes | str | no | single line, `\n` escaped |
@@ -143,7 +144,7 @@ garden crop SLUG IMAGE [--crop CROP] [--dry-run]  # crop and archive a picture f
 ```
 
 ### Plant TOML keys (write order)
-`name`, `latin`, `kind`, `supplier`, `source`, `article`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `notes`, `qty`, `growing`, `image`, `links`, `ocr_text`
+`name`, `latin`, `kind`, `supplier`, `source`, `article`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `notes`, `qty`, `growing`, `image`, `image_credit`, `links`, `ocr_text`
 
 ### CSV headers (exact, first line of each file)
 ```
@@ -154,7 +155,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
-- v0.7 (2026-12-07) — `pouch ingest --overwrite FIELDS`; Pages without code.
+- v0.7 (2026-12-07) — `image_credit`; `pouch ingest --overwrite FIELDS`; Pages without code.
 - v0.6 (2026-12-07) — `plant links`: Wikipedia and supplier pages found and checked.
 - v0.5 (2026-12-07) — `links` key; the Pages notebook shows each plant as a card with its picture.
 - v0.4 (2026-12-07) — pouch ingest and pictures; `article` key; `qty` is seeds in the pouch (was written as `quantity`); `sun` checked; month grids read from the photo.

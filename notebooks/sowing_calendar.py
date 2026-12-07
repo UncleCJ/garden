@@ -43,6 +43,7 @@ def _(pd, plants, px):
 def _(data, mo, plants):
     import base64
     import io
+    import re
     from html import escape
     from urllib.parse import urlparse
 
@@ -94,6 +95,18 @@ def _(data, mo, plants):
         host = urlparse(url).hostname or url
         return "Wikipedia" if host.endswith("wikipedia.org") else host.removeprefix("www.")
 
+    def credit(p):
+        """'author, licence, https://source' -> a small line under the picture, source as a link."""
+        text = p.get("image_credit", "")
+        if not text:
+            return ""
+        m = re.search(r",?\s*(https://\S+)$", text)   # the URL may itself contain commas
+        if m:
+            url = m.group(1)
+            source = f'<a href="{escape(url)}" target="_blank" rel="noopener">{escape(link_label(url))}</a>'
+            return f"<div class='credit'>Foto: {escape(text[:m.start()])}, {source}</div>"
+        return f"<div class='credit'>Foto: {escape(text)}</div>"
+
     def card(p):
         links = " · ".join(f'<a href="{escape(u)}" target="_blank" rel="noopener">{escape(link_label(u))}</a>'
                            for u in p.get("links", []))
@@ -101,7 +114,7 @@ def _(data, mo, plants):
         notes = f"<p>{escape(p['notes'])}</p>" if p.get("notes") else ""
         growing = (f"<details><summary>Odling</summary><p>{escape(p['growing'])}</p></details>"
                    if p.get("growing") else "")
-        return (f"<div class='card'>{picture(p)}<div class='body'>"
+        return (f"<div class='card'>{picture(p)}{credit(p)}<div class='body'>"
                 f"<div class='name'>{escape(p['name'])}</div>{latin}"
                 f"<div class='facts'>{facts(p)}</div>{month_strip(p)}{notes}{growing}"
                 f"{f'<div class=links>{links}</div>' if links else ''}</div></div>")
@@ -118,6 +131,7 @@ def _(data, mo, plants):
     .card .months .row b{width:3em;font-weight:normal;color:#666}
     .card .months span{flex:1;text-align:center;color:#333;border-radius:2px}
     .card p{margin:6px 0}
+    .card .credit{font-size:11px;color:#888;padding:2px 12px 0}
     .card details summary{cursor:pointer;color:#555}
     </style>"""
     kinds = sorted({p.get("kind", "flower") for p in plants})
