@@ -25,6 +25,13 @@ git add -p && git commit -m "Add day 6 seed: ..."
 git push                       # CI checks it; dashboard updates
 ```
 
+## Seed pouches
+```sh
+garden pouch ingest ~/Downloads/IMG_61??.jpg --dry-run   # photos in order: front, back, front, back ...
+```
+The photos themselves stay out of the repo; only the cropped picture is kept, in
+`data/media/plants/`. The December 2026 batch (IMG_6148–6181) is in `~/Downloads` on CJ's Mac.
+
 ## More
 - `CONTRACT.md` — the full description of data and commands (also for AI sessions).
 - `notebooks/sowing_calendar.py` — charts; open with `uvx marimo edit --sandbox notebooks/sowing_calendar.py`.
