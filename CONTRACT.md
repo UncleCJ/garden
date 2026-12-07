@@ -38,7 +38,7 @@ Root: `data/` next to `garden.py`, overridable by env `GARDEN_DATA`. All files U
 | qty | int | no | packets in stock, ≥ 0; `plant add --qty` defaults to 1 |
 | growing | str | no | cultivation instructions, single line, `\n` escaped |
 | image | str | no | path relative to data/: media/plants/<slug>.jpg; file must exist |
-| ocr_text | list[str] | no | raw OCR lines from the pouch, kept for reference |
+| ocr_text | list[str] | no | OCR lines from the pouch that no field was read from, kept for reference |
 | notes | str | no | single line, `\n` escaped |
 
 Invariants: slug == filename stem == `slugify(name)` unless overridden; slug matches

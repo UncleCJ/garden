@@ -415,17 +415,26 @@ def _join_prose(lines: list[str]) -> str:
     return re.sub(r"\s+", " ", out)
 
 
-def _prose_blocks(lines: list[str]) -> tuple[str | None, str | None]:
-    """(notes, growing): the paragraph just before 'Odling:', and the one starting there."""
+def _prose_span(lines: list[str]) -> tuple[int, int, int] | None:
+    """(first, start, end): notes are lines[first:start], growing lines[start:end] from 'Odling:'."""
     start = next((i for i, ln in enumerate(lines) if _fold(ln.strip()).startswith("odling")), None)
     if start is None:
-        return None, None
+        return None
     first = start
     while first > 0 and _is_prose(lines[first - 1]):
         first -= 1
     end = start + 1
     while end < len(lines) and _is_prose(lines[end]):
         end += 1
+    return first, start, end
+
+
+def _prose_blocks(lines: list[str]) -> tuple[str | None, str | None]:
+    """(notes, growing): the paragraph just before 'Odling:', and the one starting there."""
+    span = _prose_span(lines)
+    if span is None:
+        return None, None
+    first, start, end = span
     growing = _join_prose([re.sub(r"(?i)^\s*odling:\s*", "", lines[start]), *lines[start + 1:end]])
     return _join_prose(lines[first:start]) or None, growing or None
 
@@ -456,9 +465,33 @@ def parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | No
         "height_cm": _height(lines, labels),
         "notes": notes,
         "growing": growing,
-        "ocr_text": list(dict.fromkeys(s for s in (ln.strip() for ln in lines) if s)),
     }
-    return {k: v for k, v in data.items() if v not in (None, "", [])}
+    data = {k: v for k, v in data.items() if v not in (None, "", [])}
+    data["ocr_text"] = _leftover(lines, data)
+    return data if data["ocr_text"] else {k: v for k, v in data.items() if k != "ocr_text"}
+
+
+def _leftover(lines: list[str], data: dict) -> list[str]:
+    """The OCR lines no field was read from, once each, kept for reference."""
+    used: set[int] = set()
+    span = _prose_span(lines)
+    if span and ("notes" in data or "growing" in data):
+        used.update(range(span[0], span[2]))
+    base = data.get("name", "").split(" - ")[0]
+    field_labels = {"satid", "hojd", "vaxtlage", *_HARVEST_LABELS}
+    for i, line in enumerate(lines):
+        s = line.strip()
+        m = _LABELLED.fullmatch(s)
+        latin = _LATIN.fullmatch(s)
+        if ((m and _fold(m.group(1)).strip() in field_labels and m.group(2).strip())
+                or (base and _clean_name(s) == base)
+                or re.search(r"['’‘][^'’‘]{2,35}['’‘]", s)
+                or (latin and latin.group(1) == data.get("latin"))
+                or s == f"{data.get('height_cm')} cm"):
+            used.add(i)
+        if m and _fold(m.group(1)).strip() == "hojd" and not m.group(2).strip():
+            used.update({i, i + 1})   # 'Höjd, cm:' with its value on the next line
+    return list(dict.fromkeys(s for i, ln in enumerate(lines) if i not in used and (s := ln.strip())))
 
 
 # ---------- pouch: images -----------------------------------------------------
@@ -738,6 +771,8 @@ def read_pouch(group: list[Path], pages: dict[Path, OcrPage], layout: str | None
     fields = parse_pouch_lines(lines, layout=layout, title=title)
     if article:
         fields["article"] = article
+        leftover = [t for t in fields.get("ocr_text", []) if t != article]
+        fields = {k: v for k, v in fields.items() if k != "ocr_text"} | ({"ocr_text": leftover} if leftover else {})
     return front, fields
 
 
