@@ -1,0 +1,12 @@
+name = "Petunia - Balcony"
+latin = "Petunia × hybrida"
+supplier = "Agronom"
+sow_indoor = [3, 4]
+harvest = [6, 7, 8, 9]
+height_cm = 50
+sow_depth_cm = [0]
+spacing_cm = [20]
+germination_days = [17, 20]
+notes = "Ettårig växt. Trivs bäst i rabatt och på balkong. De små fröna gror på 17-20 dagar vid +18-20 °C. Fröna bör ej täckas vid säning."
+image = "media/plants/petunia-balcony.jpg"
+ocr_text = ["AGRONOM", "Tested in the garden", "Balcony", "GODO SEEDD", "PETUNIA", "BALCONY", "E PETUNIA", "Arlige blomster. De dyrkes i blomsterhager og", "balkonger. Frø er svært liten; spirer innen", "17-20 dager ved 18 til 20 °C i temperatur. Ikke", "dekk med jord.", "Ansvarlig importør: Grønn Logistikk AS", "Annual flowers. They are grown in flower", "gardens and balconies. Seeds are very tiny;", "germinate within 17-20 days at +18 to +20 °C", "temperature. Do not cover with soil.", "BALCONY*", "1-årige blomster. De dyrkes i blomsterhaver og", "pa altaner. Frøene er meget små og spirer", "inden for 17-20 dage ved en temperatur", "mellem +18 til +20 °C. Dæk ikke frøene med", "jord.", "*BALCONY.", "Yksivuotisia. Kasvatetaan kukkapuutarhoıssa", "ja parvekkeilla. Siemenet ovat hyvin pieniä;", "itävät 17-20 vuorokaudessa +18-20 °C.", "lämpötilassa. Äla peitä maalla.", "DARŽELINES PETUNIJOS", "Vienmetés gélés, Auginamos gélynuose,", "balkonuose Seklos smulkios, sudygstaper", "17ª", "20 dieriy esant +18-20 °C temperatürai,", "zere neužberiamos.", "E HÅLLBARHET", "ALU FOIL PROTECTED", "E HOLDBARHED", "Tillverkare/ Producent/ Produsenten/", "Valmistaja/ Producer/ Gamintojas", "UAB agrofirma „Séklos\".", "Smélio g. 8, LT-10324 Vilnius", "Tel. +3705 2709020, faksas +3705 *>-", "El. paštas: info@seklos.It, wwr", "Identification code p-", "PEFC"]

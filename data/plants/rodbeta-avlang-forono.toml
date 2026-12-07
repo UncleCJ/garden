@@ -1,0 +1,12 @@
+name = "Rödbeta, avläng - Forono"
+latin = "Beta vulgaris"
+kind = "vegetable"
+supplier = "Weibulls"
+article = "7862"
+sow_depth_cm = [1]
+spacing_cm = [5]
+germination_days = [10, 14]
+notes = "Avlång typ passar utmärkt för sensommarskörd samt inläggningar. Trivs i näringsrik, mullrik jord. Kan vinterlagras i fuktig, kall källare. Kokas mellan 5 minuter som späd och 20 minuter som gammal. Traditionellt äts de med salt och smör. De spröda bladen kan användas på samma sätt som mangold."
+growing = "Så glest direkt på växtplatsen i april-juni. Mylla fröet 1-2 cm djupt. Gror efter 10-14 dagar beroende på temperatur. Gallra efter uppkomst. Kan bli skrovlig på kalkrik jord. Skörda de största rödbetorna först, så växer de mindre till sig bättre. RODBEDE/RØDBETE, LANG/AVLANG (etårig)"
+image = "media/plants/rodbeta-avlang-forono.jpg"
+ocr_text = ["Weibulls", "Rödbeta, avlång, Rødbede, lang", "Rødbete, avlang, Punajuuri, pitkä", "J", "F", "M", "N", "D", "Försä/", "Forkultur/", "Esikavatus", "RÖDBETA, AVLÄNG (ettårig)", "SE", "DK/NO", "Aflang/avlang sort. Fin til opbevaring/vinterlagring og syltning. Dyrkning:", "Så i april-juni tyndt direkte på friland. Trives i tung, leret jord/eirjord.", "Dæk/dekk med 1-2 cm jord. Spirer efter 10-14 dage. Tynd ud/ut.", "Bliver/blir skurvet på alt for kalkrig jord. Høst de største rødbeder først,", "så udvikles de øvrige bedre.", "PUNAJUURI, PITKÄ (yksivuotinen)", "Fl", "Myöhäiseen satoon sopiva laji, hyvä etikkasäilöntään. Viihtyy runsasra-", "vinteisessa ja humuspitoisessa maaperässä. Talvivarastointi viileässä", "kellarissa. Keittoaika tuoreena 5-10 minuuttia ja vanhana noin 20", "minuuttia. Syödään perinteisesti voin ja suolan kera. Viljely: Kylvö", "harvalti suoraan kasvupaikalle huhti-kesäkuussa. Kylvösyvyys 1-2 cm.", "Itämisaika 10-14 vrk riippuen lämpötilasta. Harvennetaan. Liian kalkki-", "pitoinen maa tekee punajuurista rupisia. Satoa korjaataan sitä mukaa", "kuin punajuuret kasvavat.", "Räcker till/Rækker til/Rekker til/Riittää: Cirka 5-7 meter/rivimetrille.", "Direktså/", "Saing", "direkte/", "Suorakylvö", "Blomstring/", "Skörd/", "Høst/", "Kukkii/sato", "FSC", "MIX", "Paper | Supporting", "responsible forestry", "FSC® C047278", "312360 078623", "Econova Garden AB", "P.O. Box 90, SE-616 21. Áby", "www.econova.se", "www.weibulls.com", "EU NORM", "Norsk Importor:", "Grønn Industri AS", "Verkstveien 15, 3475 ÅROS", "Sista försäljningsdag:", "Se stämpel", "3GR. SF 30 09 26 B12"]

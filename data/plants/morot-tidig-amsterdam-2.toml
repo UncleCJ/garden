@@ -1,0 +1,12 @@
+name = "Morot, tidig - Amsterdam 2"
+latin = "Daucus carota"
+kind = "vegetable"
+supplier = "Weibulls"
+article = "8150"
+sow_depth_cm = [1]
+spacing_cm = [3]
+germination_days = [10, 17]
+notes = "Tidig sort med söt smak. Trivs bäst i mullrik eller sandig jord. God som färsk eller lätt kokt. Kan även skördas som minimorot."
+growing = "Så direkt på växtplatsen i april-maj. Så grunt samt glest, eftersom morot är mycket känslig för skador i samband med gallring. Gror efter 10-17 dagar. Täck gärna med fiberduk, så främjas plantutvecklingen och många insektsangrepp hindras."
+image = "media/plants/morot-tidig-amsterdam-2.jpg"
+ocr_text = ["Weibulls", "Gulerod, tidlig, Gulrot", "Porkkana, aikainen", "F", "M", "J", "S", "N", "D", "Försá/", "Forkultur/", "Esikavatus", "MOROT, TIDIG (ettärig)", "SE", "GULEROD, TIDLIG/GULROT (etårig)", "DK/NO", "Tidlig sort med sød smag/smak. Trives bedst i muldrig/moldrik eller", "sandet/sandholdig jord. God som frisk eller let kogt/kokt. Kan også", "høstes som minimorot/minigulrot. Dyrkning: Så direkte på vokseste-", "det i april-maj. Så lavt/grunt og spredt/sparsomt, da gulerod er meget", "følsom for skader i forbindelse med udtynding. Spirrer efter 10-17", "dage. Dæk/dekk gerne med fiberdug, så fremmes planteudviklingen,", "og mange insektangreb forhindres.", "PORKKANA, AIKAINEN (yksivuotinen)", "FI", "Varhainen lajike, jolla on makea maku. Viihtyy parhaiten multavassa tai", "hiekkaisessa maassa. Hyvä tuoreena tai kevyesti keitettynä. Voidaan", "korjata myös miniporkkanoina. Viljely: Kylvä suoraan kasvupaikalle", "huhti-toukokuussa. Kylvä matalasti ja harvakseen, silla porkkana on", "erittäin herkkä harvennuksen aiheuttamille vaurioille. Itää 10-17 päivän", "kuluttua. Peitä mielellään kuitukankaalla, jolloin kasvu edistyy ja monet", "hyönteisten aiheuttamat vahingot estyvät.", "Räcker till/Rækker til/Rekker til/Riittää: Cirka 6 meter/rivimetrille.", "Direktså/", "Saing", "direkte/", "Suorakylvö", "Blomstring/", "Skörd/", "Høst/", "Kukkii/sato", "312360 081500", "Econova Garden AB", "P.O. Box 90, SE-616 21 Aby", "www.econova.se", "www.weibulls.com", "EU NORM", "FSC", "MIX", "Paper | Supporting", "responsible forestry", "FSC® C047278", "Norsk Importör:", "Grønn Industri AS", "Verkstveien 15, 3475 ÄROS", "Sista försäljningsdag:", "Se stampel", "0,8 GR. SF", "30-09-26 B1"]

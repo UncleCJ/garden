@@ -1,0 +1,7 @@
+name = "Rödbeta"
+latin = "Beta vulgaris"
+kind = "vegetable"
+supplier = "Weibulls"
+article = "7857"
+image = "media/plants/rodbeta.jpg"
+ocr_text = ["Weibulls", "Rödbeta,", "Rødbede, Rødbete,", "Punajuuri", "'D'Egypte*"]
