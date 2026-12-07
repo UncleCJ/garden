@@ -35,7 +35,7 @@ Root: `data/` next to `garden.py`, overridable by env `GARDEN_DATA`. All files U
 | sow_indoor / sow_outdoor / harvest | list[int] | no | months 1–12, sorted, unique; harvest = bloom for flowers |
 | sun | str | no | full / partial / shade |
 | height_cm | int | no | |
-| qty | int | no | packets in stock, ≥ 0; `plant add --qty` defaults to 1 |
+| qty | int | no | seeds (or pellets) in the pouch, ≥ 0; read from "Portion: 150 frö" by `pouch ingest` |
 | growing | str | no | cultivation instructions, single line, `\n` escaped |
 | image | str | no | path relative to data/: media/plants/<slug>.jpg; file must exist |
 | ocr_text | list[str] | no | OCR lines from the pouch that no field was read from, kept for reference |
@@ -108,7 +108,7 @@ Requires on macOS: `ocr` with `--json` on PATH, and `swiftc` (both tools compile
 
 ## 6. Known gaps / ideas (not implemented)
 Bouquet planner (cut flowers by colour × bloom month) · `beds.toml` garden map with
-bed IDs referenced from sowings · seed inventory (packets, seeds left, sow-by year) ·
+bed IDs referenced from sowings · seeds left (qty minus sowings), sow-by year ·
 `rich` output · editing/deleting rows via the CLI · interactive WASM notebook export.
 
 ## 7. How to answer (for AI sessions)
@@ -120,7 +120,7 @@ Don't rewrite unrelated code. Point out any change that breaks existing data.
 <!-- BEGIN GENERATED: garden contract -->
 ### CLI (generated from argparse)
 ```
-garden plant add NAME [--slug SLUG] [--latin LATIN] [--qty QTY=1] [--kind KIND=flower] [--supplier SUPPLIER=Impecta] [--source SOURCE] [--color COLOR ...] [--cut] [--indoor INDOOR] [--outdoor OUTDOOR] [--harvest HARVEST] [--sun SUN] [--height HEIGHT] [--notes NOTES]  # add a variety
+garden plant add NAME [--slug SLUG] [--latin LATIN] [--qty QTY] [--kind KIND=flower] [--supplier SUPPLIER=Impecta] [--source SOURCE] [--color COLOR ...] [--cut] [--indoor INDOOR] [--outdoor OUTDOOR] [--harvest HARVEST] [--sun SUN] [--height HEIGHT] [--notes NOTES]  # add a variety
 garden plant list [--kind KIND] [--color COLOR] [--cut]  # list varieties
 garden plant show SLUG  # show one variety with history
 garden calendar [--month MONTH]  # what to sow/harvest this month
@@ -147,7 +147,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
-- v0.4 (2026-12-07) — pouch ingest and pictures; `article` key.
+- v0.4 (2026-12-07) — pouch ingest and pictures; `article` key; `qty` is seeds in the pouch (was written as `quantity`); `sun` checked.
 - v0.3 (2026-12-05) — GitHub Pages notebook export, repo layout section.
 - v0.2 (2026-12-05) — `contract` command, `iso_date`, `build_parser()`.
 - v0.1 (2026-12-05) — plants, sowings, journal, batches, calendar, validate.

@@ -42,6 +42,7 @@ PLANT_KEYS = [
     "qty", "growing", "image", "ocr_text",
 ]
 
+SUN = ("full", "partial", "shade")
 MONTHS = "jan feb mar apr maj jun jul aug sep okt nov dec".split()
 
 POUCH_IMAGE = Path(__file__).resolve().parent / "tools" / "pouch-image"
@@ -213,6 +214,7 @@ _MONTH_WORDS = {
 }
 _HARVEST_LABELS = ("blomtid", "skordas", "skordetid", "blomtid/skord")   # folded
 _LABELLED = re.compile(r"[•>\s]*([^\W\d][\w/ ]{1,20}?)(?:, ?cm)?\s*:\s*(.*)")
+_SEEDS = re.compile(r"(\d+) ?(?:fr\w|p\w?llets)")
 _LATIN = re.compile(r"(?:[A-D] )?([A-Z][a-z]+ [a-z]{3,}(?: [a-z]{3,})?)")   # 'A ' = plant passport
 _SWEDISH_EXTRA = set("åäöÅÄÖéÉüÜ")
 
@@ -364,6 +366,18 @@ def _height(lines: list[str], labels: dict[str, str]) -> int | None:
     return None
 
 
+def _qty(lines: list[str], labels: dict[str, str]) -> int | None:
+    """Seeds in the pouch: 'Portion: 150 frö', or a line that is just '300 frö' / '20 pellets'."""
+    m = re.search(r"\d+", labels.get("portion", ""))
+    if m:
+        return int(m.group())
+    for line in lines:
+        m = _SEEDS.fullmatch(line.strip())
+        if m:
+            return int(m.group(1))
+    return None
+
+
 def _sun(value: str) -> str | None:
     v = _fold(value)
     if "halvskugga" in v:
@@ -463,6 +477,7 @@ def parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | No
         "harvest": _months_in(harvest),
         "sun": _sun(labels.get("vaxtlage", "")),
         "height_cm": _height(lines, labels),
+        "qty": _qty(lines, labels),
         "notes": notes,
         "growing": growing,
     }
@@ -478,7 +493,7 @@ def _leftover(lines: list[str], data: dict) -> list[str]:
     if span and ("notes" in data or "growing" in data):
         used.update(range(span[0], span[2]))
     base = data.get("name", "").split(" - ")[0]
-    field_labels = {"satid", "hojd", "vaxtlage", *_HARVEST_LABELS}
+    field_labels = {"satid", "hojd", "vaxtlage", "portion", *_HARVEST_LABELS}
     for i, line in enumerate(lines):
         s = line.strip()
         m = _LABELLED.fullmatch(s)
@@ -487,7 +502,8 @@ def _leftover(lines: list[str], data: dict) -> list[str]:
                 or (base and _clean_name(s) == base)
                 or re.search(r"['’‘][^'’‘]{2,35}['’‘]", s)
                 or (latin and latin.group(1) == data.get("latin"))
-                or s == f"{data.get('height_cm')} cm"):
+                or s == f"{data.get('height_cm')} cm"
+                or ((q := _SEEDS.fullmatch(s)) and int(q.group(1)) == data.get("qty"))):
             used.add(i)
         if m and _fold(m.group(1)).strip() == "hojd" and not m.group(2).strip():
             used.update({i, i + 1})   # 'Höjd, cm:' with its value on the next line
@@ -555,7 +571,7 @@ def cmd_plant_add(a):
         "source": a.source, "colors": a.color or [], "cut_flower": a.cut,
         "sow_indoor": months(a.indoor), "sow_outdoor": months(a.outdoor),
         "harvest": months(a.harvest), "sun": a.sun, "height_cm": a.height,
-        "quantity": a.qty, "notes": a.notes,
+        "qty": a.qty, "notes": a.notes,
     })
     print(f"created {path.relative_to(DATA.parent)}")
 
@@ -639,13 +655,15 @@ def cmd_batch_list(a):
 
 
 def _check_plant_fields(slug: str, rec: dict) -> list[str]:
-    """Checks for qty, article, growing, image and ocr_text (see CONTRACT.md)."""
+    """Checks for qty, sun, article, growing, image and ocr_text (see CONTRACT.md)."""
     errs = []
     if "article" in rec and not isinstance(rec["article"], str):
         errs.append(f"{slug}: article must be a string")
     qty = rec.get("qty")
     if qty is not None and (isinstance(qty, bool) or not isinstance(qty, int) or qty < 0):
         errs.append(f"{slug}: qty must be a whole number >= 0")
+    if rec.get("sun") not in (None, *SUN):
+        errs.append(f"{slug}: sun must be one of {', '.join(SUN)}")
     if "growing" in rec and not isinstance(rec["growing"], str):
         errs.append(f"{slug}: growing must be a string")
     img = rec.get("image")
@@ -911,7 +929,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("name")
     p.add_argument("--slug", help="file name (default: from name)")
     p.add_argument("--latin", default="")
-    p.add_argument("--qty", default="1")
+    p.add_argument("--qty", type=int, help="seeds (or pellets) in the pouch")
     p.add_argument("--kind", default="flower", help="flower|vegetable|herb|fruit|...")
     p.add_argument("--supplier", default="Impecta")
     p.add_argument("--source", default="", help='e.g. "advent calendar 2026, day 5"')
@@ -920,7 +938,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--indoor", help="months to sow indoors, e.g. 3-4")
     p.add_argument("--outdoor", help="months to sow outdoors, e.g. 5,6")
     p.add_argument("--harvest", help="months of harvest/bloom, e.g. 7-9")
-    p.add_argument("--sun", default="", help="full|partial|shade")
+    p.add_argument("--sun", default="", choices=["", *SUN], help="full|partial|shade")
     p.add_argument("--height", type=int, help="cm")
     p.add_argument("--notes", default="")
     p.set_defaults(func=cmd_plant_add)
