@@ -1,0 +1,14 @@
+name = "Sommaraster - The Roses"
+latin = "Callistephus chinensis"
+supplier = "Impecta"
+article = "81302"
+sow_indoor = [3, 4]
+harvest = [7, 8, 9, 10]
+height_cm = 30
+sow_depth_cm = [30]
+germination_days = [5, 15]
+notes = "Lekfull blandning av dubbla blommor i varierande storlek i fruktiga färger som aprikos, persikorosa och appelblom tillsammans med skinande vitt. Fin sensommarblom med extra lång hållbarhet för snitt och rabatt."
+qty = 100
+growing = "Förkultiveras inomhus i såjord. Transparent täckning försedd med lufthäl, alternativt lufta regelbundet. Placeras Ijust och svalt efter groning. Utplanteras efter avhärdning när frostrisken är över. Rensa efterhand för längre blomtid. Växla odlingsplats från år till år."
+image = "media/plants/sommaraster-the-roses.jpg"
+ocr_text = ["Förkultivering", "impecta", "FRÖ", "HANDEL", "B", "Impecta Fröhandel - den naturliga frökällan", "Batch: TE22", "Sista förs. 9/2027", ". 40-60 cm", "Ettärig", "Växtläge", "Mer information", "0,5 cm", "Lagsta garanterad grobarhet: 65 %", "EU-Kyalitet", "FSC", "MIX", "esponeible foreatry", "FSC® C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "7 332756 813027"]
