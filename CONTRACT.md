@@ -1,4 +1,4 @@
-# garden — contract v0.3
+# garden — contract v0.4
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -29,6 +29,7 @@ Root: `data/` next to `garden.py`, overridable by env `GARDEN_DATA`. All files U
 | kind | str | no | flower, vegetable, herb, fruit … (free text, default flower) |
 | supplier | str | no | default "Impecta" |
 | source | str | no | e.g. "advent calendar 2026, day 5" |
+| article | str | no | supplier's article number, read from the pouch; `pouch ingest` finds the plant by it |
 | colors | list[str] | no | lowercase English colour words |
 | cut_flower | bool | no | usable in bouquets |
 | sow_indoor / sow_outdoor / harvest | list[int] | no | months 1–12, sorted, unique; harvest = bloom for flowers |
@@ -40,6 +41,7 @@ Root: `data/` next to `garden.py`, overridable by env `GARDEN_DATA`. All files U
 | ocr_text | list[str] | no | raw OCR lines from the pouch, kept for reference |
 | notes | str | no | single line, `\n` escaped |
 
+Invariants: slug == filename stem == `slugify(name)` unless overridden; slug matches
 `[a-z0-9-]+`; empty values are omitted, not written as "". Unknown keys are preserved
 on write, placed after the known keys.
 
@@ -65,15 +67,16 @@ on write, placed after the known keys.
 - `need_plant(slug|None)` — exits with a message if a given slug does not exist.
 - `build_parser() -> ArgumentParser` — the whole CLI; also used by `contract_block()`.
 - `run_ocr(image_paths: list[Path], quiet: bool = False) -> dict[Path, OcrPage]` — one `ocr --json` call; text, confidence and 0–1 top-left box per line, upright.
-- `title_line(page: OcrPage) -> str | None` — tallest non-brand text; usually the plant name.
-- `parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict` — no side effects; plant fields from OCR text.
+- `title_line(page: OcrPage) -> str | None` — tallest name-like text; usually the plant name.
+- `parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict` — no side effects; plant fields from OCR text (front first). Months only from labels ("Såtid: feb-mars").
 - `plant_image_path(slug: str) -> str` — `media/plants/<slug>.jpg`, relative to data/.
 - `archive_plant_image(src: Path, slug: str, crop: str | None = None, snap: bool = False) -> str | None (None when snapping finds no picture).` — runs tools/pouch-image; writes JPEG, returns `plant_image_path(slug)`.
 - `resolve_crop(spec: str | None, page: OcrPage | None) -> tuple[str | None, bool]` — `--crop` value (auto/none/X,Y,W,H) to box and snap.
-- `pick_front(group: list[Path], pages: dict[Path, OcrPage]) -> Path` — the photo with the largest name-like text.
-- `picture_box(page: OcrPage, min_gap: float = 0.2, margin: float = 0.03) -> str | None` — tallest text-free band as X,Y,W,H, or None.
-- `pick_layout(lines: list[str]) -> str`
-- `front_name(page: OcrPage, layout: str) -> tuple[str | None, str | None]`
+- `pick_front(group: list[Path], pages: dict[Path, OcrPage]) -> Path` — the photo with the fewest lines of text.
+- `picture_box(page: OcrPage, min_gap: float = 0.2, margin: float = 0.05) -> str | None` — tallest text-free band as X,Y,W,H, or None.
+- `pick_layout(lines: list[str]) -> str` — the layout whose supplier the text names, else "generic".
+- `front_name(page: OcrPage, layout: str) -> tuple[str | None, str | None]` — (name, article number) by the layout's name rule.
+- `read_pouch(group: list[Path], pages: dict[Path, OcrPage], layout: str | None = None) -> tuple[Path, dict]` — (front, fields) for one pouch.
 - Command handlers: `cmd_<group>_<action>(a: argparse.Namespace) -> None`,
   wired via `p.set_defaults(func=…)`. Errors: `sys.exit("message")`.
 
@@ -95,7 +98,7 @@ data/plants/*.toml             catalogue
 data/{sowings,journal,batches}.csv
 data/media/plants/<slug>.jpg   plant pictures (always JPEG)
 notebooks/sowing_calendar.py          marimo notebook -> GitHub Pages
-tools/pouch-image              picture tool: upright, straighten, crop, JPEG (Swift, compiled on first use)
+tools/pouch-image              picture tool: upright, crop, trim to picture, JPEG (Swift, compiled on first use)
 .github/workflows/validate.yml garden validate + contract check on push/PR
 .github/workflows/pages.yml    render notebook to Pages on push to main
 .github/pull_request_template.md
@@ -133,7 +136,7 @@ garden crop SLUG IMAGE [--crop CROP] [--dry-run]  # crop and archive a picture f
 ```
 
 ### Plant TOML keys (write order)
-`name`, `latin`, `kind`, `supplier`, `source`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `notes`, `qty`, `growing`, `image`, `ocr_text`
+`name`, `latin`, `kind`, `supplier`, `source`, `article`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `notes`, `qty`, `growing`, `image`, `ocr_text`
 
 ### CSV headers (exact, first line of each file)
 ```
@@ -144,6 +147,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.4 (2026-12-07) — pouch ingest and pictures; `article` key.
 - v0.3 (2026-12-05) — GitHub Pages notebook export, repo layout section.
 - v0.2 (2026-12-05) — `contract` command, `iso_date`, `build_parser()`.
 - v0.1 (2026-12-05) — plants, sowings, journal, batches, calendar, validate.

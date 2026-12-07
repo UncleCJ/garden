@@ -15,17 +15,16 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import difflib
+import json
 import os
 import re
 import subprocess
 import sys
 import tomllib
-from pathlib import Path
-import json
-from dataclasses import dataclass
-import difflib
 import unicodedata
-
+from dataclasses import dataclass
+from pathlib import Path
 
 DATA = Path(os.environ.get("GARDEN_DATA", Path(__file__).resolve().parent / "data"))
 PLANTS = DATA / "plants"
@@ -38,7 +37,7 @@ CSV_SCHEMAS = {
 }
 
 PLANT_KEYS = [
-    "name", "latin", "kind", "supplier", "source", "colors", "cut_flower",
+    "name", "latin", "kind", "supplier", "source", "article", "colors", "cut_flower",
     "sow_indoor", "sow_outdoor", "harvest", "sun", "height_cm", "notes",
     "qty", "growing", "image", "ocr_text",
 ]
@@ -178,69 +177,44 @@ def run_ocr(image_paths: list[Path], quiet: bool = False) -> dict[Path, OcrPage]
 
 
 # ---------- pouch: layouts & parsing -----------------------------------------
+# A layout is what a supplier prints the same way on every pouch. Impecta fronts list the
+# article number, badges (sideways, so OCR reads 'FÖRKULTIVERA' as 'PORKULTVER'), then the
+# name and 'Cultivar'. Impecta backs come in two kinds: labelled ('Såtid: feb-sep',
+# 'Höjd: 15 cm') and an icon grid (height first; months are coloured bars that OCR cannot
+# read, so months come only from labels).
 LAYOUT_PROFILES: dict[str, dict] = {
-    "generic": {
-        "supplier": None,
-        "month_hints": {
-            "sow_indoor": ["förod", "indoor", "förkultur", "inne"],
-            "sow_outdoor": ["direktså", "outdoor", "friland", "ute"],
-            "harvest": ["blom", "skörd", "harvest", "bloom"],
-        },
-    },
-    "impecta": {
-        "supplier": "Impecta",
-        "name_after": r"\d{4,5}",      # the plant name is the line after the article number
-        "month_hints": {
-            "sow_indoor": ["förodling", "förodla", "inne"],
-            "sow_outdoor": ["direktsådd", "direktså", "friland"],
-            "harvest": ["blomning", "skörd"],
-        },
-    },
+    "generic": {"supplier": None, "name": "tallest"},    # the tallest name-like text
+    "impecta": {"supplier": "Impecta", "name": "first"},  # the first name-like line
 }
 
-_NON_LATIN_PHRASES = {
-    "sista förs",
-    "batch ez",
-    "impecta fröhandel",
-    "växtläge",
-    "såtid",
-    "skördetid",
-    "månad",
-    "direktsådd",
-    "förodling",
-    "blomning",
-    "mer information",
-    "lågsta garanterad",
+# Printed matter that is not about the plant, matched as substrings of folded lines. A whole
+# line also matches if it is close to one (OCR misreadings: 'Direktsadd', 'Förkultivenng').
+_BOILERPLATE = (
+    "impecta", "fröhandel", "handel", "frökällan", "batch", "sista förs", "förkultivering",
+    "förkultivera", "direktsådd", "månad", "såtid", "blomtid", "skördetid", "växtläge",
+    "härdighet", "odling", "grobarhet", "eu-kvalitet", "eu:s regler", "fsc", "mer information",
+    "plant passport", "växtpass",
+)
+_BADGES = ("eko", "ekologisk", "krav", "f1", "nyhet", "fro")
+# Prose never contains these; they end a description or cultivation paragraph.
+_PROSE_STOP = ("impecta", "batch", "sista förs", "grobarhet", "eu-kvalitet", "eu:s regler", "fsc", "|")
+
+_KIND_HINTS = {   # matched in the plant's base name; anything else is a flower
+    "vegetable": ("tomat", "gurka", "paprika", "böna", "bönor", "ärt", "lök", "kål", "mangold",
+                  "morot", "sallat", "rädisa", "rödbeta", "pumpa", "squash", "spenat"),
+    "herb": ("persilja", "koriander", "dragon", "dill", "basilika", "timjan", "oregano",
+             "rosmarin", "salvia", "mynta", "gräslök"),
 }
-
-_HERB_HINTS = (
-    "persilja",
-    "basilika",
-    "dill",
-    "gräslök",
-    "koriander",
-    "timjan",
-    "oregano",
-    "rosmarin",
-    "salvia",
-    "mynta",
-    "örtkrydda",
-)
-
-_VEG_HINTS = (
-    "morot",
-    "rädisa",
-    "tomat",
-    "gurka",
-    "sallat",
-    "ärtor",
-    "bönor",
-    "kål",
-    "lök",
-    "pumpa",
-    "squash",
-    "rödbeta",
-)
+_MONTH_WORDS = {
+    "jan": 1, "januari": 1, "feb": 2, "februari": 2, "mar": 3, "mars": 3, "apr": 4, "april": 4,
+    "maj": 5, "jun": 6, "juni": 6, "jul": 7, "juli": 7, "aug": 8, "augusti": 8,
+    "sep": 9, "sept": 9, "september": 9, "okt": 10, "oktober": 10, "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
+}
+_HARVEST_LABELS = ("blomtid", "skordas", "skordetid", "blomtid/skord")   # folded
+_LABELLED = re.compile(r"[•>\s]*([^\W\d][\w/ ]{1,20}?)(?:, ?cm)?\s*:\s*(.*)")
+_LATIN = re.compile(r"(?:[A-D] )?([A-Z][a-z]+ [a-z]{3,}(?: [a-z]{3,})?)")   # 'A ' = plant passport
+_SWEDISH_EXTRA = set("åäöÅÄÖéÉüÜ")
 
 
 def _fold(text: str) -> str:
@@ -248,7 +222,18 @@ def _fold(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
 
 
-_BADGES = {_fold(s) for s in ("eko", "ekologisk", "krav", "f1", "nyhet", "frö", "handel")}
+_BOILERPLATE_F = tuple(_fold(s) for s in _BOILERPLATE)
+
+
+def _is_label(folded: str) -> bool:
+    """Pouch boilerplate rather than a name, allowing for OCR misreadings."""
+    return (any(s in folded for s in _BOILERPLATE_F)
+            or bool(difflib.get_close_matches(folded, _BOILERPLATE_F, n=1, cutoff=0.8)))
+
+
+def _plain_letters(text: str) -> str:
+    """Drop accents Swedish names do not use, which OCR adds: 'Feuriơ' -> 'Feurio'."""
+    return "".join(c if c in _SWEDISH_EXTRA else unicodedata.normalize("NFKD", c)[0] for c in text)
 
 
 def _fix_case(text: str) -> str:
@@ -259,42 +244,32 @@ def _fix_case(text: str) -> str:
     )
 
 
-def _title_candidates(page: OcrPage) -> list[OcrLine]:
-    """Lines that could be the plant name: a few words, not a sentence, label, brand or badge."""
-    brands = {_fold(p["supplier"]) for p in LAYOUT_PROFILES.values() if p.get("supplier")}
-    out = []
-    for ln in page.lines:
-        text = ln.text.strip()
-        folded = _fold(text.strip(" .!"))
-        if sum(c.isalpha() for c in text) < 3 or folded in _BADGES or _is_label(folded):
-            continue
-        if any(b in folded for b in brands):
-            continue
-        if len(text.split()) > 4 or re.search(r"[.,:;]\s|[.:]$", text):   # sentences, "Odling:"
-            continue
-        out.append(ln)
-    return out
+def _clean_name(text: str) -> str:
+    return _fix_case(_plain_letters(re.sub(r"\s+", " ", text.strip("•-*·'\"‘’ "))))
 
 
-def _title_candidates(page: OcrPage) -> list[OcrLine]:
-    """Lines that could be the plant name: real words, not a brand or badge."""
-    brands = {p["supplier"].lower() for p in LAYOUT_PROFILES.values() if p.get("supplier")}
-    return [
-        ln for ln in page.lines
-        if sum(c.isalpha() for c in ln.text) >= 3
-        and ln.text.strip(" .!").lower() not in _BADGES
-        and not any(b in ln.text.lower() for b in brands)
-    ]
+def _name_like(text: str) -> bool:
+    """A plant name: a few mixed-case words; not a sentence, badge, number, cultivar or boilerplate.
+
+    All-caps lines are badges on Impecta pouches (and read sideways, so garbled).
+    """
+    text = text.strip()
+    letters = [c for c in text if c.isalpha()]
+    folded = _fold(text.strip(" .!•>"))
+    return (len(letters) >= 3 and not all(c.isupper() for c in letters)
+            and text[:1] not in "'’‘(" and len(text.split()) <= 4
+            and not re.search(r"[.,:;]\s|[.:;]$|\d", text)
+            and folded not in _BADGES and not _is_label(folded))
 
 
 def title_line(page: OcrPage) -> str | None:
-    """The tallest candidate text on a pouch front; usually the plant name."""
-    candidates = _title_candidates(page)
-    return _fix_case(max(candidates, key=lambda ln: ln.box[3]).text) if candidates else None
+    """The tallest name-like text on a pouch front; usually the plant name."""
+    candidates = [ln for ln in page.lines if _name_like(ln.text)]
+    return _clean_name(max(candidates, key=lambda ln: ln.box[3]).text) if candidates else None
 
 
 def pick_front(group: list[Path], pages: dict[Path, OcrPage]) -> Path:
-    """The front: the photo with the least text (the back carries the instructions)."""
+    """The front: the photo with the fewest lines of text (the back carries the instructions)."""
     return min(group, key=lambda p: len(pages[p].lines))
 
 
@@ -308,17 +283,17 @@ def pick_layout(lines: list[str]) -> str:
 
 
 def front_name(page: OcrPage, layout: str) -> tuple[str | None, str | None]:
-    """(name, article number) from a pouch front: the layout's rule if it has one, else title_line."""
-    pattern = LAYOUT_PROFILES.get(layout, {}).get("name_after")
-    if pattern:
-        texts = [ln.text.strip() for ln in page.lines]
-        for i, text in enumerate(texts):
-            if re.fullmatch(pattern, text):
-                for nxt in texts[i + 1:]:
-                    if sum(c.isalpha() for c in nxt) >= 3 and not _is_label(_fold(nxt)):
-                        return _fix_case(_clean_ocr_name(nxt)), text
-                break
-    return title_line(page), None
+    """(name, article number) from a pouch front, by the layout's name rule.
+
+    The article number is the first line of 3-5 digits, read only for a supplier's layout.
+    """
+    profile = LAYOUT_PROFILES.get(layout, LAYOUT_PROFILES["generic"])
+    if profile["name"] != "first":
+        return title_line(page), None
+    texts = [ln.text.strip() for ln in page.lines]
+    name = next((t for t in texts if _name_like(t)), None)
+    article = next((t for t in texts if re.fullmatch(r"\d{3,5}", t)), None)
+    return (_clean_name(name) if name else None), article
 
 
 def picture_box(page: OcrPage, min_gap: float = 0.2, margin: float = 0.05) -> str | None:
@@ -346,263 +321,144 @@ def picture_box(page: OcrPage, min_gap: float = 0.2, margin: float = 0.05) -> st
     return f"{left:.4f},{y:.4f},{right - left:.4f},{h:.4f}"
 
 
-def _parse_month_span(text: str) -> list[int]:
-    """Extract month numbers (1-12) from phrases like 'mar-apr', '3-5', or 'jun-aug'."""
-    month_map = {
-        "jan": 1, "januari": 1,
-        "feb": 2, "februari": 2,
-        "mar": 3, "mars": 3,
-        "apr": 4, "april": 4,
-        "maj": 5, "may": 5,
-        "jun": 6, "juni": 6,
-        "jul": 7, "juli": 7,
-        "aug": 8, "augusti": 8,
-        "sep": 9, "september": 9,
-        "okt": 10, "oktober": 10, "oct": 10,
-        "nov": 11, "november": 11,
-        "dec": 12, "december": 12,
-    }
-    lower = text.lower()
-    tokens: list[str] = []
-    for m in re.finditer(r"\b(\d{1,2}|[a-zåäö]+)\s*(?:-|–|—|till|to)\s*(\d{1,2}|[a-zåäö]+)\b", lower):
-        a_raw, b_raw = m.group(1), m.group(2)
-        a_num = int(a_raw) if a_raw.isdigit() else month_map.get(a_raw)
-        b_num = int(b_raw) if b_raw.isdigit() else month_map.get(b_raw)
-        if a_num and b_num and 1 <= a_num <= 12 and 1 <= b_num <= 12:
-            if a_num <= b_num:
-                rng = range(a_num, b_num + 1)
-            else:
-                rng = list(range(a_num, 13)) + list(range(1, b_num + 1))
-            tokens.extend(str(x) for x in rng)
-    for m in re.finditer(r"\b(1[0-2]|[1-9])\b", lower):
-        tokens.append(m.group(1))
-    for word, num in month_map.items():
-        if re.search(rf"\b{re.escape(word)}\b", lower):
-            tokens.append(str(num))
-    return months(",".join(tokens)) if tokens else []
+def _labelled(lines: list[str]) -> dict[str, str]:
+    """'Label: value' lines as {folded label: value}; the first of each label wins.
 
-
-def _clean_ocr_name(line: str) -> str:
-    s = re.sub(r"\s+", " ", line.strip("•-*·'\" "))
-    return s
-
-
-_NAME_SKIP = tuple(_fold(s) for s in (
-    "impecta", "fröhandel", "den naturliga frökällan", "batch:", "sista förs",
-    "förkultivering", "direktsådd", "förodling", "blomning", "månad", "såtid", "blomtid",
-    "skördetid", "växtläge", "härdighet", "odling:", "grobarhet", "eu-kvalitet", "eu:s regler",
-    "fsc", "mer information",
-))
-
-
-def _is_label(folded: str) -> bool:
-    """A pouch label rather than a name, allowing for OCR misreadings ('Direktsadd', 'Förkultivenng')."""
-    return (any(s in folded for s in _NAME_SKIP)
-            or bool(difflib.get_close_matches(folded, _NAME_SKIP, n=1, cutoff=0.8)))
-
-
-def _pouch_name(lines: list[str], title: str | None, latin: str | None, cultivar: str | None) -> str | None:
-    """'Base - Cultivar': base from the front's title if known, else the first title-like line."""
-    base = _clean_ocr_name(title) if title else None
-    if not base:
-        for line in lines:
-            cleaned = _clean_ocr_name(line)
-            folded = _fold(cleaned)
-            if len(cleaned) < 3 or folded in (_fold(latin or ""), _fold(cultivar or "")) or _is_label(folded):
-                continue
-            if re.fullmatch(r"[A-ZÅÄÖ][a-zåäö]+(?:\s+[A-ZÅÄÖa-zåäö]+)?", cleaned):
-                base = cleaned
-                break
-    if base and cultivar and _fold(cultivar) not in _fold(base):
-        return f"{base} - {cultivar}"
-    return base or cultivar or (_clean_ocr_name(lines[0]) if lines else None)
-
-
-def _extract_prose_blocks(lines: list[str]) -> tuple[str | None, str | None]:
-    """Split Impecta/pouch prose into (notes, growing).
-
-    `notes` starts at the variety description (e.g. 'Förtjusande pastellmix...')
-    and ends right before 'Odling:' (e.g. '...samt till snitt.').
-    `growing` starts at the cultivation instructions ('Förkultiveras...' / 'Odling: ...')
-    and ends at the final cultivation sentence (e.g. '...för längre blomning.').
+    'Höjd, cm:' with its value alone on the next line (one Impecta back) gives 'hojd': '60'.
     """
-    cleaned_lines = [re.sub(r"\s+", " ", ln.strip()) for ln in lines if ln.strip()]
+    out: dict[str, str] = {}
+    for i, line in enumerate(lines):
+        m = _LABELLED.fullmatch(line.strip())
+        if not m:
+            continue
+        key, value = _fold(m.group(1)).strip(), m.group(2).strip()
+        if not value and i + 1 < len(lines) and re.fullmatch(r"\d{1,3}", lines[i + 1].strip()):
+            value = lines[i + 1].strip()
+        out.setdefault(key, value)
+    return out
 
-    desc_start_idx: int | None = None
-    odling_idx: int | None = None
-    end_idx: int | None = None
 
-    for i, ln in enumerate(cleaned_lines):
-        ll = ln.lower()
-        if desc_start_idx is None and (
-            ll.startswith("förtjusande ")
-            or (
-                len(ln) >= 35
-                and re.search(r"[.!?]", ln)
-                and not ll.startswith(("odling:", "förkultiveras ", "sås ", "skördas ", "lågsta "))
-                and not any(
-                    bad in ll
-                    for bad in (
-                        "impecta",
-                        "batch:",
-                        "sista förs",
-                        "månad",
-                        "såtid",
-                        "blomtid",
-                        "skördetid",
-                        "växtläge",
-                        "härdighet",
-                        "grobarhet",
-                        "eu-kvalitet",
-                        "eu:s regler",
-                        "fsc",
-                        "paper | supporting",
-                    )
-                )
-            )
-        ):
-            desc_start_idx = i
+def _months_in(text: str) -> list[int]:
+    """Months named in a label's value: 'feb-mars/jan-dec' -> 1-12, 'juli-sep' -> [7, 8, 9]."""
+    found: list[int] = []
+    for part in re.split(r"[/,]", _fold(text)):
+        ms = [_MONTH_WORDS[w] for w in re.findall(r"[a-z]+", part) if w in _MONTH_WORDS]
+        if len(ms) == 2 and "-" in part:
+            a, b = ms
+            found += range(a, b + 1) if a <= b else [*range(a, 13), *range(1, b + 1)]
+        else:
+            found += ms
+    return sorted(set(found))
 
-        if odling_idx is None and (
-            "odling:" in ll
-            or ll.startswith("förkultiveras inomhus")
-            or ll.startswith("förkultiveras ")
-        ):
-            odling_idx = i
 
-        if end_idx is None and odling_idx is not None and i >= odling_idx:
-            if any(
-                stop in ll
-                for stop in (
-                    "månad",
-                    "såtid",
-                    "blomtid",
-                    "skördetid",
-                    "lågsta garanterad",
-                    "eu-kvalitet",
-                    "eu:s regler",
-                    "impecta fröhandel",
-                    "impecta.se",
-                    "fsc",
-                )
-            ):
-                end_idx = i
+def _height(lines: list[str], labels: dict[str, str]) -> int | None:
+    """'Höjd: 80 cm' if labelled ('Höjd: -' = unknown), else the first line that is just 'NN cm'
+    (the first icon of a grid back)."""
+    if "hojd" in labels:
+        m = re.search(r"\d{2,3}", labels["hojd"])
+        return int(m.group()) if m else None
+    for line in lines:
+        m = re.fullmatch(r"(\d{2,3}) ?cm", line.strip())
+        if m:
+            return int(m.group(1))
+    return None
 
-    if end_idx is None:
-        end_idx = len(cleaned_lines)
 
-    notes_str: str | None = None
-    growing_str: str | None = None
+def _sun(value: str) -> str | None:
+    v = _fold(value)
+    if "halvskugga" in v:
+        return "partial"
+    if "skugga" in v:
+        return "shade"
+    return "full" if "sol" in v else None
 
-    if desc_start_idx is not None:
-        desc_end = odling_idx if (odling_idx is not None and odling_idx > desc_start_idx) else end_idx
-        desc_parts = cleaned_lines[desc_start_idx:desc_end]
-        if desc_parts:
-            notes_str = re.sub(r"\s+", " ", " ".join(desc_parts)).strip()
 
-    if odling_idx is not None and odling_idx < end_idx:
-        grow_parts = list(cleaned_lines[odling_idx:end_idx])
-        grow_parts[0] = re.sub(r"^odling:\s*", "", grow_parts[0], flags=re.IGNORECASE).strip()
-        # Trim trailing partial sentence fragment after the last period/exclamation/question mark
-        joined_grow = re.sub(r"\s+", " ", " ".join(grow_parts)).strip()
-        m_last_punct = re.search(r"^(.*[.!?])(?:\s+[^.!?]{1,25})?$", joined_grow)
-        if m_last_punct:
-            joined_grow = m_last_punct.group(1).strip()
-        if joined_grow:
-            growing_str = joined_grow
+def _latin(lines: list[str]) -> str | None:
+    """The first line that is just a binomial ('Ammi majus', 'A Beta vulgaris' on a plant passport)."""
+    for line in lines:
+        m = _LATIN.fullmatch(line.strip())
+        if m and not _is_label(_fold(line)):
+            return m.group(1)
+    return None
 
-    return notes_str, growing_str
+
+def _cultivar(lines: list[str]) -> str | None:
+    """The first quoted name: "F1 'Super Magic Rose'" -> 'Super Magic Rose'."""
+    for line in lines:
+        m = re.search(r"['’‘]([^'’‘]{2,35})['’‘]", line)
+        if m:
+            return _clean_name(m.group(1))
+    return None
+
+
+def _kind(base: str | None) -> str | None:
+    low = (base or "").lower()
+    return next((kind for kind, hints in _KIND_HINTS.items() if any(h in low for h in hints)), None)
+
+
+def _is_prose(line: str) -> bool:
+    """A line of running text: a few words, or a paragraph's short last line ('kokböna.');
+    not a label, number, cultivar or boilerplate."""
+    s = line.strip()
+    m = _LABELLED.fullmatch(s)
+    words = len(re.findall(r"[^\W\d_]{2,}", s)) >= 3 or (s[:1].islower() and s.endswith((".", "!", "?")))
+    return (words and not re.match(r"['’‘(]", s)
+            and not (m and _fold(m.group(1)) != "odling" and len(m.group(1)) < 25)
+            and not any(w in _fold(s) for w in _PROSE_STOP))
+
+
+def _join_prose(lines: list[str]) -> str:
+    """Join lines, mending words hyphenated across a line break ('kruk-' + 'växt' -> 'krukväxt')."""
+    out = ""
+    for ln in (ln.strip() for ln in lines):
+        out = out[:-1] + ln if out.endswith("-") and ln[:1].islower() else f"{out} {ln}".strip()
+    return re.sub(r"\s+", " ", out)
+
+
+def _prose_blocks(lines: list[str]) -> tuple[str | None, str | None]:
+    """(notes, growing): the paragraph just before 'Odling:', and the one starting there."""
+    start = next((i for i, ln in enumerate(lines) if _fold(ln.strip()).startswith("odling")), None)
+    if start is None:
+        return None, None
+    first = start
+    while first > 0 and _is_prose(lines[first - 1]):
+        first -= 1
+    end = start + 1
+    while end < len(lines) and _is_prose(lines[end]):
+        end += 1
+    growing = _join_prose([re.sub(r"(?i)^\s*odling:\s*", "", lines[start]), *lines[start + 1:end]])
+    return _join_prose(lines[first:start]) or None, growing or None
 
 
 def parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict:
-    """Extract plant fields from OCR lines; `title` (largest text on the front) becomes the base name."""
+    """Plant fields from a pouch's OCR lines (front first); `title` (from front_name) is the base name.
+
+    Months are read only from labels ('Såtid: feb-mars', 'Blomtid: juli-sep'). Sowing goes to
+    sow_indoor if the cultivation text starts 'Förkultiveras', else to sow_outdoor.
+    """
     profile = LAYOUT_PROFILES.get(layout, LAYOUT_PROFILES["generic"])
-    data: dict = {}
-    if profile.get("supplier"):
-        data["supplier"] = profile["supplier"]
+    labels = _labelled(lines)
+    notes, growing = _prose_blocks(lines)
+    base = title or next((_clean_name(t) for t in lines if _name_like(t)), None)
+    cultivar = _cultivar(lines)
+    sow = "sow_indoor" if _fold(growing or "").startswith("forkultiveras") else "sow_outdoor"
+    harvest = next((labels[k] for k in _HARVEST_LABELS if k in labels), "")
 
-    joined_lower = " ".join(lines).lower()
-    if "impecta" in joined_lower and "supplier" not in data:
-        data["supplier"] = "Impecta"
-
-    # 1. Latin binomial
-    for line in lines:
-        for m in re.finditer(r"\b([A-ZÅÄÖ][a-zåäö]{2,})\s+([a-zåäö]{3,})\b", line):
-            w1, w2 = m.group(1), m.group(2)
-            pair_lower = f"{w1.lower()} {w2.lower()}"
-            if any(bad in pair_lower or bad in line.lower() for bad in _NON_LATIN_PHRASES):
-                continue
-            if w1.lower() in {"batch", "sista", "månad", "såtid", "blomtid", "skördetid", "växtläge", "impecta", "fröhandel"}:
-                continue
-            data["latin"] = f"{w1} {w2}"
-            break
-        if "latin" in data:
-            break
-
-    # 2. Cultivar in quotes like 'Beauty Coral Reef'
-    cultivar: str | None = None
-    for line in lines:
-        m_cult = re.search(r"['’]([A-ZÅÄÖa-zåäö0-9 -]{2,35})['’]", line)
-        if m_cult:
-            cultivar = m_cult.group(1).strip()
-            break
-
-    # 3. Height in cm
-    for line in lines:
-        m_h = re.search(r"(?:höjd|height)?[:\s]*(\d{2,3})\s*cm\b", line.lower())
-        if m_h:
-            data["height_cm"] = int(m_h.group(1))
-            break
-
-    # 4. Sun exposure
-    if any(k in joined_lower for k in ("full sol", "full sun", "soligt")):
-        data["sun"] = "full"
-    elif any(k in joined_lower for k in ("halvskugga", "partial")):
-        data["sun"] = "partial"
-    elif any(k in joined_lower for k in ("skugga", "shade")):
-        data["sun"] = "shade"
-
-    # 5. Kind heuristic
-    if any(h in joined_lower for h in _HERB_HINTS):
-        data["kind"] = "herb"
-    elif any(h in joined_lower for h in _VEG_HINTS):
-        data["kind"] = "vegetable"
-
-    # 6. Months from explicit spans/hints
-    for field, hints in profile["month_hints"].items():
-        collected: list[int] = []
-        for idx, line in enumerate(lines):
-            ll = line.lower()
-            if any(h in ll for h in hints):
-                window = f"{line} {lines[idx + 1]}" if idx + 1 < len(lines) else line
-                collected.extend(_parse_month_span(window))
-        if collected:
-            data[field] = sorted(set(collected))
-
-    # 7. Name: the front's title (largest text) if known, else the first title-like line
-    name = _pouch_name(lines, title, data.get("latin"), cultivar)
-    if name:
-        data["name"] = name
-
-    # 8. Notes & growing prose blocks
-    notes_str, growing_str = _extract_prose_blocks(lines)
-    if notes_str:
-        data["notes"] = notes_str
-    if growing_str:
-        data["growing"] = growing_str
-
-    # 9. Verbatim OCR lines preserved in ocr_text
-    seen: set[str] = set()
-    raw_kept: list[str] = []
-    for raw in lines:
-        s = raw.strip()
-        if s and s not in seen:
-            seen.add(s)
-            raw_kept.append(s)
-    if raw_kept:
-        data["ocr_text"] = raw_kept
-
-    return data
+    data = {
+        "name": f"{base} - {cultivar}" if base and cultivar and _fold(cultivar) not in _fold(base)
+                else base or cultivar,
+        "latin": _latin(lines),
+        "kind": _kind(base),
+        "supplier": profile["supplier"],
+        sow: _months_in(labels.get("satid", "")),
+        "harvest": _months_in(harvest),
+        "sun": _sun(labels.get("vaxtlage", "")),
+        "height_cm": _height(lines, labels),
+        "notes": notes,
+        "growing": growing,
+        "ocr_text": list(dict.fromkeys(s for s in (ln.strip() for ln in lines) if s)),
+    }
+    return {k: v for k, v in data.items() if v not in (None, "", [])}
 
 
 # ---------- pouch: images -----------------------------------------------------
@@ -750,8 +606,10 @@ def cmd_batch_list(a):
 
 
 def _check_plant_fields(slug: str, rec: dict) -> list[str]:
-    """Checks for qty, growing, image and ocr_text (see CONTRACT.md)."""
+    """Checks for qty, article, growing, image and ocr_text (see CONTRACT.md)."""
     errs = []
+    if "article" in rec and not isinstance(rec["article"], str):
+        errs.append(f"{slug}: article must be a string")
     qty = rec.get("qty")
     if qty is not None and (isinstance(qty, bool) or not isinstance(qty, int) or qty < 0):
         errs.append(f"{slug}: qty must be a whole number >= 0")
@@ -783,6 +641,7 @@ def cmd_validate(a):
         for k in ("sow_indoor", "sow_outdoor", "harvest"):
             if any(not isinstance(m, int) or not 1 <= m <= 12 for m in d.get(k, [])):
                 errors.append(f"{p.name}: {k} must be months 1-12")
+        errors += _check_plant_fields(p.stem, d)
     for name, cols in CSV_SCHEMAS.items():
         rows = read_rows(name)
         with csv_path(name).open(encoding="utf-8") as f:
@@ -870,6 +729,57 @@ def cmd_contract(a):
 _SINGLE_POUCH_FLAGS = ("name", "slug", "image")
 
 
+def read_pouch(group: list[Path], pages: dict[Path, OcrPage], layout: str | None = None) -> tuple[Path, dict]:
+    """(front photo, plant fields) for one pouch's photos; fields include 'article' when found."""
+    front = pick_front(group, pages)
+    lines = [ln.text for p in [front, *(p for p in group if p != front)] for ln in pages[p].lines]
+    layout = layout or pick_layout(lines)
+    title, article = front_name(pages[front], layout)
+    fields = parse_pouch_lines(lines, layout=layout, title=title)
+    if article:
+        fields["article"] = article
+    return front, fields
+
+
+def _pouch_checks(group: list[Path], pages: dict[Path, OcrPage], fields: dict) -> list[str]:
+    """What to look at by hand: lines OCR was unsure of, and fields it did not find."""
+    lines = [ln for p in group for ln in pages[p].lines]
+    checks = []
+    unsure = sum(ln.confidence < LOW_CONFIDENCE for ln in lines)
+    if unsure:
+        checks.append(f"{unsure}/{len(lines)} unsure")
+    missing = [k for k in ("latin", "height_cm") if k not in fields]
+    if not any(k in fields for k in ("sow_indoor", "sow_outdoor", "harvest")):
+        missing.append("months")
+    if missing:
+        checks.append("no " + ", ".join(missing))
+    return checks
+
+
+def _same_pouch(plants: dict[str, dict], fields: dict) -> str | None:
+    """The slug of a plant already ingested from this pouch: same supplier and article number."""
+    if "article" not in fields:
+        return None
+    return next((slug for slug, rec in plants.items()
+                 if rec.get("article") == fields["article"] and rec.get("supplier") == fields.get("supplier")),
+                None)
+
+
+def _merge(record: dict, fields: dict, name: str, a: argparse.Namespace) -> dict:
+    """Fields into an existing record: kept as they are unless --overwrite; flags always win."""
+    record = dict(record)
+    if a.name or a.overwrite or "name" not in record:
+        record["name"] = name
+    for k, v in fields.items():
+        if k != "name" and (k not in record or a.overwrite):
+            record[k] = v
+    if a.supplier:
+        record["supplier"] = a.supplier
+    if a.source:
+        record["source"] = a.source
+    return record
+
+
 def cmd_pouch_ingest(a: argparse.Namespace) -> None:
     """Ingest front/back pouch photos: OCR, parse with a layout, archive the picture."""
     image_paths = [Path(p) for p in a.images]
@@ -892,34 +802,15 @@ def cmd_pouch_ingest(a: argparse.Namespace) -> None:
     for idx, group in enumerate(groups, start=1):
         if not a.quiet:
             print(f"[{idx}/{len(groups)}] {', '.join(p.name for p in group)}", file=sys.stderr)
-        front = pick_front(group, pages)
-        ordered = [front] + [p for p in group if p != front]
-        group_lines = [ln for img in ordered for ln in pages[img].lines]
-        texts = [ln.text for ln in group_lines]
-        layout = a.layout or pick_layout(texts)
-        title, article = front_name(pages[front], layout)
-        parsed = parse_pouch_lines(texts, layout=layout, title=title)
-        if article and LAYOUT_PROFILES[layout].get("supplier"):
-            parsed.setdefault("source", f"{LAYOUT_PROFILES[layout]['supplier']} {article}")
-        checks = []
-        unsure = sum(ln.confidence < LOW_CONFIDENCE for ln in group_lines)
-        if unsure:
-            checks.append(f"{unsure}/{len(group_lines)} unsure")
-        name = a.name or parsed.get("name") or front.stem
-        slug = slugify(a.slug or name)
+        front, fields = read_pouch(group, pages, a.layout)
+        checks = _pouch_checks(group, pages, fields)
+        name = a.name or fields.get("name") or front.stem
+        slug = slugify(a.slug or "") or _same_pouch(existing, fields) or slugify(name)
         if not slug or not re.fullmatch(r"[a-z0-9-]+", slug):
             sys.exit(f"invalid slug derived from {name!r}")
-
-        record = dict(existing.get(slug, {}))
-        if a.name or a.overwrite or "name" not in record:
-            record["name"] = name
-        for k, v in parsed.items():
-            if k != "name" and (k not in record or a.overwrite):
-                record[k] = v
-        if a.supplier:
-            record["supplier"] = a.supplier
-        if a.source:
-            record["source"] = a.source
+        if slug in existing:
+            checks.append("updated")
+        record = _merge(existing.get(slug, {}), fields, name, a)
 
         if not a.no_image:
             src = Path(a.image) if a.image else front
