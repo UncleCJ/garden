@@ -323,19 +323,41 @@ def picture_box(page: OcrPage, min_gap: float = 0.2, margin: float = 0.05) -> st
     return f"{left:.4f},{y:.4f},{right - left:.4f},{h:.4f}"
 
 
-def _labelled(lines: list[str]) -> dict[str, str]:
-    """'Label: value' lines as {folded label: value}; the first of each label wins.
+def _label_pairs(lines: list[str]) -> list[tuple[str, str, list[int]]]:
+    """(folded label, value, line indices) for each label on the pouch.
 
-    'Höjd, cm:' with its value alone on the next line (one Impecta back) gives 'hojd': '60'.
+    Usually 'Label: value' on one line. Labels printed as a column, with their values in a
+    column after them, come as a run of empty labels ('Sátid:', 'Sådjup:') followed by their
+    values ('april-juni', '1 cm'); they are paired in order with the unlabelled lines that
+    follow the run, as many as there are labels. One empty label takes the next line
+    ('Höjd, cm:' then '60').
     """
-    out: dict[str, str] = {}
-    for i, line in enumerate(lines):
-        m = _LABELLED.fullmatch(line.strip())
+    out = []
+    i = 0
+    while i < len(lines):
+        m = _LABELLED.fullmatch(lines[i].strip())
         if not m:
-            continue
-        key, value = _fold(m.group(1)).strip(), m.group(2).strip()
-        if not value and i + 1 < len(lines) and re.fullmatch(r"\d{1,3}", lines[i + 1].strip()):
-            value = lines[i + 1].strip()
+            i += 1
+        elif m.group(2).strip():
+            out.append((_fold(m.group(1)).strip(), m.group(2).strip(), [i]))
+            i += 1
+        else:
+            run = []
+            while i < len(lines) and (m := _LABELLED.fullmatch(lines[i].strip())) and not m.group(2).strip():
+                run.append((_fold(m.group(1)).strip(), i))
+                i += 1
+            values = []
+            while len(values) < len(run) and i < len(lines) and not _LABELLED.fullmatch(lines[i].strip()):
+                values.append(i)
+                i += 1
+            out += [(key, lines[v].strip(), [k, v]) for (key, k), v in zip(run, values)]
+    return out
+
+
+def _labelled(lines: list[str]) -> dict[str, str]:
+    """{folded label: value}; the first of each label wins."""
+    out: dict[str, str] = {}
+    for key, value, _ in _label_pairs(lines):
         out.setdefault(key, value)
     return out
 
@@ -499,19 +521,18 @@ def _leftover(lines: list[str], data: dict) -> list[str]:
         used.update(range(span[0], span[2]))
     base = data.get("name", "").split(" - ")[0]
     field_labels = {"satid", "hojd", "vaxtlage", "portion", *_HARVEST_LABELS}
+    for key, _, idx in _label_pairs(lines):
+        if key in field_labels:
+            used.update(idx)
     for i, line in enumerate(lines):
         s = line.strip()
-        m = _LABELLED.fullmatch(s)
         latin = _LATIN.fullmatch(s)
-        if ((m and _fold(m.group(1)).strip() in field_labels and m.group(2).strip())
-                or (base and _clean_name(s) == base)
+        if ((base and _clean_name(s) == base)
                 or re.search(r"['’‘][^'’‘]{2,35}['’‘]", s)
                 or (latin and latin.group(1) == data.get("latin"))
                 or s == f"{data.get('height_cm')} cm"
                 or ((q := _SEEDS.fullmatch(s)) and int(q.group(1)) == data.get("qty"))):
             used.add(i)
-        if m and _fold(m.group(1)).strip() == "hojd" and not m.group(2).strip():
-            used.update({i, i + 1})   # 'Höjd, cm:' with its value on the next line
     return list(dict.fromkeys(s for i, ln in enumerate(lines) if i not in used and (s := ln.strip())))
 
 
