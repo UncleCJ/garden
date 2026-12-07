@@ -1,4 +1,4 @@
-# garden — contract v0.8
+# garden — contract v0.9
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -35,6 +35,9 @@ Root: `data/` next to `garden.py`, overridable by env `GARDEN_DATA`. All files U
 | sow_indoor / sow_outdoor / harvest | list[int] | no | months 1–12, sorted, unique; harvest = bloom for flowers |
 | sun | str | no | full / partial / shade |
 | height_cm | int | no | |
+| sow_depth_cm | list[number] | no | sowing depth: `[0.5]` or a range `[1, 2]`; from "Sådjup: 1-2 cm" or a grid back's icon row |
+| spacing_cm | list[number] | no | between plants (Plantavstånd), `[40]` or `[5, 10]`; row spacing is not kept |
+| germination_days | list[int] | no | days to germinate, `[5, 15]`; from "Grotid: 5-15 dagar" or the icon row |
 | qty | int | no | seeds (or pellets) in the pouch, ≥ 0; read from "Portion: 150 frö" by `pouch ingest` |
 | growing | str | no | cultivation instructions, single line, `\n` escaped |
 | image | str | no | path relative to data/: media/plants/<slug>.jpg; file must exist |
@@ -70,7 +73,7 @@ on write, placed after the known keys.
 - `build_parser() -> ArgumentParser` — the whole CLI; also used by `contract_block()`.
 - `run_ocr(image_paths: list[Path], quiet: bool = False) -> dict[Path, OcrPage]` — one `ocr --json` call; text, confidence and 0–1 top-left box per line, upright.
 - `title_line(page: OcrPage) -> str | None` — tallest name-like text; usually the plant name.
-- `parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict` — no side effects; plant fields from OCR text (front first). Months only from labels ("Såtid: feb-mars"); Såtid is the sowing month, indoors when the text says "Förkultiveras".
+- `parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict` — no side effects; plant fields from OCR text (front first). Months only from labels ("Såtid: feb-mars"); Såtid is the sowing month, indoors when the text says "Förkultiveras". Depth, spacing and germination from labels, else from the icon row (height, depth, spacing, days).
 - `plant_image_path(slug: str) -> str` — `media/plants/<slug>.jpg`, relative to data/.
 - `archive_plant_image(src: Path, slug: str, crop: str | None = None, snap: bool = False) -> str | None (None when snapping finds no picture).` — runs tools/pouch-image; writes JPEG, returns `plant_image_path(slug)`.
 - `resolve_crop(spec: str | None, page: OcrPage | None) -> tuple[str | None, bool]` — `--crop` value (auto/none/X,Y,W,H) to box and snap.
@@ -116,7 +119,7 @@ Requires on macOS: `ocr` with `--json` on PATH, and `swiftc` (both tools compile
 
 ## 6. Known gaps / ideas (not implemented)
 Bouquet planner (cut flowers by colour × bloom month) · `beds.toml` garden map with
-bed IDs referenced from sowings · seeds left (qty minus sowings), sow-by year ·
+bed IDs referenced from sowings · seeds left (qty minus sowings), sow-by year · row spacing ·
 `rich` output · editing/deleting rows via the CLI · interactive WASM notebook export.
 
 ## 7. How to answer (for AI sessions)
@@ -128,7 +131,7 @@ Don't rewrite unrelated code. Point out any change that breaks existing data.
 <!-- BEGIN GENERATED: garden contract -->
 ### CLI (generated from argparse)
 ```
-garden plant add NAME [--slug SLUG] [--latin LATIN] [--qty QTY] [--kind KIND=flower] [--supplier SUPPLIER=Impecta] [--source SOURCE] [--color COLOR ...] [--cut] [--indoor INDOOR] [--outdoor OUTDOOR] [--harvest HARVEST] [--sun SUN] [--height HEIGHT] [--notes NOTES] [--link LINK ...]  # add a variety
+garden plant add NAME [--slug SLUG] [--latin LATIN] [--qty QTY] [--kind KIND=flower] [--supplier SUPPLIER=Impecta] [--source SOURCE] [--color COLOR ...] [--cut] [--indoor INDOOR] [--outdoor OUTDOOR] [--harvest HARVEST] [--sun SUN] [--height HEIGHT] [--depth DEPTH] [--spacing SPACING] [--germination GERMINATION] [--notes NOTES] [--link LINK ...]  # add a variety
 garden plant list [--kind KIND] [--color COLOR] [--cut]  # list varieties
 garden plant show SLUG  # show one variety with history
 garden plant links SLUGS [--write]  # find Wikipedia, POWO and supplier pages (network)
@@ -145,7 +148,7 @@ garden crop SLUG IMAGE [--crop CROP] [--dry-run]  # crop and archive a picture f
 ```
 
 ### Plant TOML keys (write order)
-`name`, `latin`, `kind`, `supplier`, `source`, `article`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `notes`, `qty`, `growing`, `image`, `image_credit`, `links`, `ocr_text`
+`name`, `latin`, `kind`, `supplier`, `source`, `article`, `colors`, `cut_flower`, `sow_indoor`, `sow_outdoor`, `harvest`, `sun`, `height_cm`, `sow_depth_cm`, `spacing_cm`, `germination_days`, `notes`, `qty`, `growing`, `image`, `image_credit`, `links`, `ocr_text`
 
 ### CSV headers (exact, first line of each file)
 ```
@@ -156,6 +159,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.9 (2026-12-07) — `sow_depth_cm`, `spacing_cm`, `germination_days` (one value or a range); `plant add --depth/--spacing/--germination`.
 - v0.8 (2026-12-07) — `plant links` adds POWO, one link per site.
 - v0.7 (2026-12-07) — `image_credit`; `pouch ingest --overwrite FIELDS`; Pages without code.
 - v0.6 (2026-12-07) — `plant links`: Wikipedia and supplier pages found and checked.

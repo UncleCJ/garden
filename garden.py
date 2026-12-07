@@ -41,7 +41,8 @@ CSV_SCHEMAS = {
 
 PLANT_KEYS = [
     "name", "latin", "kind", "supplier", "source", "article", "colors", "cut_flower",
-    "sow_indoor", "sow_outdoor", "harvest", "sun", "height_cm", "notes",
+    "sow_indoor", "sow_outdoor", "harvest", "sun", "height_cm",
+    "sow_depth_cm", "spacing_cm", "germination_days", "notes",
     "qty", "growing", "image", "image_credit", "links", "ocr_text",
 ]
 
@@ -218,6 +219,9 @@ _MONTH_WORDS = {
 _HARVEST_LABELS = ("blomtid", "skordas", "skordetid", "blomtid/skord")   # folded
 _LABELLED = re.compile(r"[•>\s]*([^\W\d][\w/ ]{1,20}?)(?:, ?cm)?\s*:\s*(.*)")
 _SEEDS = re.compile(r"(\d+) ?(?:fr\w|p\w?llets)")
+_RANGE = re.compile(r"(\d+(?:[.,]\d+)?)(?:\s*-\s*(\d+(?:[.,]\d+)?))?\s*(cm|dagar)\.?")
+# Labelled sowing facts (folded label -> field); grid backs print them as an icon row instead.
+_SOW_FACTS = {"sadjup": "sow_depth_cm", "plantavstand": "spacing_cm", "grotid": "germination_days"}
 _LATIN = re.compile(r"(?:[A-D] )?([A-Z][a-z]+ [a-z]{3,}(?: [a-z]{3,})?)")   # 'A ' = plant passport
 _SWEDISH_EXTRA = set("åäöÅÄÖéÉüÜ")
 
@@ -403,6 +407,35 @@ def _qty(lines: list[str], labels: dict[str, str]) -> int | None:
     return None
 
 
+def _range(text: str, unit: str) -> list[float | int]:
+    """'1-2 cm' -> [1, 2], '0,5 cm' -> [0.5], '10-30 dagar' -> [10, 30]; [] if no such value."""
+    m = _RANGE.search(text)
+    if not m or m.group(3) != unit:
+        return []
+    nums = [float(g.replace(",", ".")) for g in m.group(1, 2) if g]
+    return [int(n) if n.is_integer() else n for n in nums]
+
+
+def _sow_facts(lines: list[str], labels: dict[str, str]) -> tuple[dict[str, list], set[int]]:
+    """Sowing depth, plant spacing and germination days, and the lines read from an icon row.
+
+    Labelled ('Sådjup: 1-2 cm', 'Plantavstånd: 15 cm', 'Grotid: 10-20 dagar') where the pouch
+    has those labels. A grid back prints an icon row instead, read in order as lines that are
+    only a value: height, depth, spacing in cm, then 'N-M dagar'.
+    """
+    if any(k in labels for k in _SOW_FACTS):
+        return {field: _range(labels.get(key, ""), "dagar" if key == "grotid" else "cm")
+                for key, field in _SOW_FACTS.items()}, set()
+    cms = [i for i, ln in enumerate(lines) if (m := _RANGE.fullmatch(ln.strip())) and m.group(3) == "cm"]
+    days = next((i for i, ln in enumerate(lines)
+                 if (m := _RANGE.fullmatch(ln.strip())) and m.group(3) == "dagar"), None)
+    found = {"sow_depth_cm": cms[1:2], "spacing_cm": cms[2:3],
+             "germination_days": [days] if days is not None else []}
+    unit = {"germination_days": "dagar"}
+    return ({f: _range(lines[i[0]], unit.get(f, "cm")) if i else [] for f, i in found.items()},
+            {i for idx in found.values() for i in idx})
+
+
 def _sun(value: str) -> str | None:
     v = _fold(value)
     if "halvskugga" in v:
@@ -496,6 +529,7 @@ def parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | No
     cultivar = _cultivar(lines)
     sow = _sow_field(growing)
     harvest = next((labels[k] for k in _HARVEST_LABELS if k in labels), "")
+    facts, icon_rows = _sow_facts(lines, labels)
 
     data = {
         "name": f"{base} - {cultivar}" if base and cultivar and _fold(cultivar) not in _fold(base)
@@ -507,23 +541,24 @@ def parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | No
         "harvest": _months_in(harvest),
         "sun": _sun(labels.get("vaxtlage", "")),
         "height_cm": _height(lines, labels),
+        **facts,
         "qty": _qty(lines, labels),
         "notes": notes,
         "growing": growing,
     }
     data = {k: v for k, v in data.items() if v not in (None, "", [])}
-    data["ocr_text"] = _leftover(lines, data)
+    data["ocr_text"] = _leftover(lines, data, icon_rows)
     return data if data["ocr_text"] else {k: v for k, v in data.items() if k != "ocr_text"}
 
 
-def _leftover(lines: list[str], data: dict) -> list[str]:
-    """The OCR lines no field was read from, once each, kept for reference."""
-    used: set[int] = set()
+def _leftover(lines: list[str], data: dict, used: set[int]) -> list[str]:
+    """The OCR lines no field was read from (`used` already holds some), once each, kept for reference."""
+    used = set(used)
     span = _prose_span(lines)
     if span and ("notes" in data or "growing" in data):
         used.update(range(span[0], span[2]))
     base = data.get("name", "").split(" - ")[0]
-    field_labels = {"satid", "hojd", "vaxtlage", "portion", *_HARVEST_LABELS}
+    field_labels = {"satid", "hojd", "vaxtlage", "portion", *_SOW_FACTS, *_HARVEST_LABELS}
     for key, _, idx in _label_pairs(lines):
         if key in field_labels:
             used.update(idx)
@@ -813,6 +848,16 @@ def cmd_plant_links(a: argparse.Namespace) -> None:
 
 
 # ---------- commands ---------------------------------------------------------
+def _span(spec: str | None, flag: str) -> list[float | int]:
+    """'1-2' -> [1, 2], '0,5' -> [0.5]; [] when not given."""
+    if not spec:
+        return []
+    nums = _range(f"{spec} cm", "cm")
+    if not nums or nums != sorted(nums):
+        sys.exit(f"{flag}: expected a number or a range like 1-2, got {spec!r}")
+    return nums
+
+
 def cmd_plant_add(a):
     slug = a.slug or slugify(a.name)
     path = PLANTS / f"{slug}.toml"
@@ -824,7 +869,8 @@ def cmd_plant_add(a):
         "source": a.source, "colors": a.color or [], "cut_flower": a.cut,
         "sow_indoor": months(a.indoor), "sow_outdoor": months(a.outdoor),
         "harvest": months(a.harvest), "sun": a.sun, "height_cm": a.height,
-        "qty": a.qty, "notes": a.notes, "links": a.link or [],
+        "sow_depth_cm": _span(a.depth, "--depth"), "spacing_cm": _span(a.spacing, "--spacing"),
+        "germination_days": _span(a.germination, "--germination"), "qty": a.qty, "notes": a.notes, "links": a.link or [],
     })
     print(f"created {path.relative_to(DATA.parent)}")
 
@@ -908,13 +954,19 @@ def cmd_batch_list(a):
 
 
 def _check_plant_fields(slug: str, rec: dict) -> list[str]:
-    """Checks for qty, sun, article, growing, image, image_credit, links and ocr_text (see CONTRACT.md)."""
+    """Checks for qty, sowing facts, sun, article, growing, image, image_credit, links and ocr_text (see CONTRACT.md)."""
     errs = []
     if "article" in rec and not isinstance(rec["article"], str):
         errs.append(f"{slug}: article must be a string")
     qty = rec.get("qty")
     if qty is not None and (isinstance(qty, bool) or not isinstance(qty, int) or qty < 0):
         errs.append(f"{slug}: qty must be a whole number >= 0")
+    for field in ("sow_depth_cm", "spacing_cm", "germination_days"):
+        v = rec.get(field)
+        if v is not None and not (isinstance(v, list) and 1 <= len(v) <= 2 and v == sorted(v)
+                                  and all(isinstance(n, (int, float)) and not isinstance(n, bool)
+                                          and n >= 0 for n in v)):
+            errs.append(f"{slug}: {field} must be [n] or [low, high], numbers >= 0")
     if rec.get("sun") not in (None, *SUN):
         errs.append(f"{slug}: sun must be one of {', '.join(SUN)}")
     if "growing" in rec and not isinstance(rec["growing"], str):
@@ -1214,6 +1266,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--harvest", help="months of harvest/bloom, e.g. 7-9")
     p.add_argument("--sun", default="", choices=["", *SUN], help="full|partial|shade")
     p.add_argument("--height", type=int, help="cm")
+    p.add_argument("--depth", help="sowing depth in cm, e.g. 0,5 or 1-2")
+    p.add_argument("--spacing", help="cm between plants, e.g. 40 or 5-10")
+    p.add_argument("--germination", help="days to germinate, e.g. 5-15")
     p.add_argument("--notes", default="")
     p.add_argument("--link", action="append", help="https:// URL of a public page; repeatable")
     p.set_defaults(func=cmd_plant_add)

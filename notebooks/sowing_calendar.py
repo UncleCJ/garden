@@ -81,9 +81,16 @@ def _(data, mo, plants):
             rows.append(f"<div class='row'><b>{label}</b>{cells}</div>")
         return f"<div class='months'>{''.join(rows)}</div>" if rows else ""
 
+    def span(v, unit):
+        """[1, 2] -> '1–2 cm', [0.5] -> '0,5 cm'."""
+        return "–".join(f"{n:g}".replace(".", ",") for n in v) + unit if v else ""
+
     def facts(p):
         bits = [SUN.get(p.get("sun"), ""),
                 f"{p['height_cm']} cm" if p.get("height_cm") else "",
+                span(p.get("sow_depth_cm"), " cm djup"),
+                span(p.get("spacing_cm"), " cm avstånd"),
+                span(p.get("germination_days"), " dagar grotid"),
                 f"{p['qty']} frö" if p.get("qty") is not None else "",
                 " ".join(filter(None, [p.get("supplier"), p.get("article") and f"art. {p['article']}"])),
                 p.get("source", ""),
