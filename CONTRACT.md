@@ -1,4 +1,4 @@
-# garden — contract v0.9
+# garden — contract v0.10
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -73,14 +73,15 @@ on write, placed after the known keys.
 - `build_parser() -> ArgumentParser` — the whole CLI; also used by `contract_block()`.
 - `run_ocr(image_paths: list[Path], quiet: bool = False) -> dict[Path, OcrPage]` — one `ocr --json` call; text, confidence and 0–1 top-left box per line, upright.
 - `title_line(page: OcrPage) -> str | None` — tallest name-like text; usually the plant name.
-- `parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict` — no side effects; plant fields from OCR text (front first). Months only from labels ("Såtid: feb-mars"); Såtid is the sowing month, indoors when the text says "Förkultiveras". Depth, spacing and germination from labels, else from the icon row (height, depth, spacing, days).
+- `parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict` — no side effects; plant fields from OCR text (front first). Months from labels ("Såtid: feb-mars", "Mognadstid: Juli"), else from Roman numerals where the layout has them ("III-IV"); Såtid is the sowing month, indoors when the text says "Förkultiveras" or the months include planting out. Depth, spacing and germination from labels, else from Impecta's icon row in text order; germination also from text ("gror på 17-20 dagar"). Notes and growing from the first (Swedish) text: growing from "Odling:" or "Direktsådd:", even mid-line; without either, the first paragraph is the notes.
 - `plant_image_path(slug: str) -> str` — `media/plants/<slug>.jpg`, relative to data/.
 - `archive_plant_image(src: Path, slug: str, crop: str | None = None, snap: bool = False) -> str | None (None when snapping finds no picture).` — runs tools/pouch-image; writes JPEG, returns `plant_image_path(slug)`.
 - `resolve_crop(spec: str | None, page: OcrPage | None) -> tuple[str | None, bool]` — `--crop` value (auto/none/X,Y,W,H) to box and snap.
 - `pick_front(group: list[Path], pages: dict[Path, OcrPage]) -> Path` — the photo with the fewest lines of text.
 - `picture_box(page: OcrPage, min_gap: float = 0.2, margin: float = 0.05) -> str | None` — tallest text-free band as X,Y,W,H, or None.
-- `pick_layout(lines: list[str]) -> str` — the layout whose supplier the text names, else "generic".
-- `front_name(page: OcrPage, layout: str) -> tuple[str | None, str | None]` — (name, article number) by the layout's name rule.
+- `pick_layout(lines: list[str]) -> str` — the layout whose supplier the text names, else "generic". Layouts (`LAYOUT_PROFILES`): impecta, nelson (Nelson Garden), agronom, weibulls, blomsterlandet (plant tags).
+- `front_name(page: OcrPage, layout: str, lines: list[str] | None = None) -> tuple[str | None, str | None]` — (name, article number) by the layout's name rule; `lines` is all the pouch's text, front first.
+- `icon_row(page: OcrPage, order: tuple[str, ...]) -> tuple[dict, set[str]]` — (fields, OCR texts used) from a back's icon row, values read left to right and named by the layout's order; nothing unless the count matches.
 - `read_pouch(group: list[Path], pages: dict[Path, OcrPage], layout: str | None = None) -> tuple[Path, dict]` — (front, fields) for one pouch; months from labels, else from a month grid.
 - `grid_months(page: OcrPage) -> tuple[dict[str, list[int]], set[str]]` — ({"sow": …, "harvest": …}, OCR texts used) from a back's month grid: columns fitted to the header's month numbers, filled cells read by `sample_brightness`.
 - `sample_brightness(path: Path, points: list[tuple[float, float]]) -> list[float]` — brightness 0–1 around 0–1 points of the upright photo, via `pouch-image --sample`.
@@ -159,6 +160,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.10 (2026-12-07) — pouch layouts for Nelson Garden, Agronom, Weibulls and Blomsterlandet plant tags; `front_name` takes the pouch's lines; `icon_row`.
 - v0.9 (2026-12-07) — `sow_depth_cm`, `spacing_cm`, `germination_days` (one value or a range); `plant add --depth/--spacing/--germination`.
 - v0.8 (2026-12-07) — `plant links` adds POWO, one link per site.
 - v0.7 (2026-12-07) — `image_credit`; `pouch ingest --overwrite FIELDS`; Pages without code.
