@@ -453,6 +453,11 @@ def _prose_blocks(lines: list[str]) -> tuple[str | None, str | None]:
     return _join_prose(lines[first:start]) or None, growing or None
 
 
+def _sow_field(growing: str | None) -> str:
+    """Where a pouch's sowing months go: indoors if the cultivation text starts 'Förkultiveras'."""
+    return "sow_indoor" if _fold(growing or "").startswith("forkultiveras") else "sow_outdoor"
+
+
 def parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict:
     """Plant fields from a pouch's OCR lines (front first); `title` (from front_name) is the base name.
 
@@ -464,7 +469,7 @@ def parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | No
     notes, growing = _prose_blocks(lines)
     base = title or next((_clean_name(t) for t in lines if _name_like(t)), None)
     cultivar = _cultivar(lines)
-    sow = "sow_indoor" if _fold(growing or "").startswith("forkultiveras") else "sow_outdoor"
+    sow = _sow_field(growing)
     harvest = next((labels[k] for k in _HARVEST_LABELS if k in labels), "")
 
     data = {
@@ -545,6 +550,18 @@ def archive_plant_image(src: Path, slug: str, crop: str | None = None, snap: boo
     return rel
 
 
+def sample_brightness(path: Path, points: list[tuple[float, float]]) -> list[float]:
+    """Brightness (0-1) around each point (X,Y as 0-1 fractions of the upright photo), via pouch-image."""
+    spec = " ".join(f"{min(max(x, 0), 1):.4f},{min(max(y, 0), 1):.4f}" for x, y in points)
+    try:
+        proc = subprocess.run([str(POUCH_IMAGE), str(path), "--sample", spec], capture_output=True, text=True)
+    except FileNotFoundError:
+        sys.exit(f"{POUCH_IMAGE} not found or not executable")
+    if proc.returncode:
+        sys.exit(proc.stderr.strip() or f"pouch-image failed ({proc.returncode})")
+    return [float(v) for v in proc.stdout.split()]
+
+
 def resolve_crop(spec: str | None, page: OcrPage | None) -> tuple[str | None, bool]:
     """A --crop value -> (box for pouch-image, or None for the whole photo; whether to snap).
 
@@ -557,6 +574,93 @@ def resolve_crop(spec: str | None, page: OcrPage | None) -> tuple[str | None, bo
         box = picture_box(page) if page else None
         return box, box is not None
     return spec, False
+
+
+# ---------- pouch: month grid ------------------------------------------------
+# Icon-grid backs print months as a table: a 'Månad' header row numbered 1-12, then rows
+# 'Såtid' and 'Blomtid' or 'Skördetid' whose filled (dark) cells are the months. OCR places
+# the rows and enough month numbers to fit all twelve columns; pouch-image reads the cells.
+GRID_ROWS = {"satid": "sow", "blomtid": "harvest", "skordetid": "harvest"}   # folded row labels
+FILLED = 0.7   # a cell darker than this share of the row's paper is filled
+
+
+def _centre(ln: OcrLine) -> tuple[float, float]:
+    return ln.box[0] + ln.box[2] / 2, ln.box[1] + ln.box[3] / 2
+
+
+def _split_months(digits: str) -> list[int]:
+    """Consecutive months OCR ran together: '9101112' -> [9, 10, 11, 12], '456' -> [4, 5, 6]."""
+    for first in (2, 1):
+        month, text, seq = int(digits[:first]), "", []
+        while 1 <= month <= 12 and len(text) < len(digits):
+            text, seq, month = text + str(month), [*seq, month], month + 1
+        if text == digits:
+            return seq
+    return []
+
+
+def _fit(pts: list[tuple[float, float]]) -> tuple[float, float]:
+    """(intercept, slope) of the least-squares line through (a, b) points."""
+    ma, mb = sum(a for a, _ in pts) / len(pts), sum(b for _, b in pts) / len(pts)
+    slope = sum((a - ma) * (b - mb) for a, b in pts) / sum((a - ma) ** 2 for a, _ in pts)
+    return mb - slope * ma, slope
+
+
+def _header_numbers(page: OcrPage, header: OcrLine) -> list[OcrLine]:
+    hy = _centre(header)[1]
+    return [ln for ln in page.lines
+            if abs(_centre(ln)[1] - hy) <= header.box[3] and re.fullmatch(r"[\d |]+", ln.text.strip())]
+
+
+def _month_columns(numbers: list[OcrLine]) -> dict[int, float] | None:
+    """x centre of each month column: a straight line through the month numbers OCR read.
+
+    A number read alone gives its box's centre. In a run ('3 456', '9101112') a digit's x is
+    estimated from its place in the text, which is rougher, so runs are used only when fewer
+    than two months stand alone. None if the months used are too few or off the line.
+    """
+    alone, runs = [], []
+    for ln in numbers:
+        text = ln.text.strip()
+        if re.fullmatch(r"\d+", text) and len(_split_months(text)) == 1:
+            alone.append((_split_months(text)[0], _centre(ln)[0]))
+            continue
+        for m in re.finditer(r"\d+", ln.text):
+            months_ = _split_months(m.group())
+            per = len(m.group()) / max(1, len(months_))
+            runs += [(mo, ln.box[0] + ln.box[2] * (m.start() + per * (k + 0.5)) / len(ln.text))
+                     for k, mo in enumerate(months_)]
+    pts = alone if len({mo for mo, _ in alone}) >= 2 else alone + runs
+    if len({mo for mo, _ in pts}) < 2:
+        return None
+    x0, step = _fit(pts)
+    if step <= 0 or any(abs(x0 + step * mo - x) > step / 2 for mo, x in pts):
+        return None
+    return {mo: x0 + step * mo for mo in range(1, 13)}
+
+
+def grid_months(page: OcrPage) -> tuple[dict[str, list[int]], set[str]]:
+    """({'sow': [...], 'harvest': [...]}, OCR texts used) from a month grid; ({}, set()) if none."""
+    header = next((ln for ln in page.lines if _fold(ln.text.strip()) == "manad"), None)
+    if header is None:
+        return {}, set()
+    numbers = _header_numbers(page, header)
+    columns = _month_columns(numbers)
+    rows = [(GRID_ROWS[f], ln) for ln in page.lines
+            if (f := re.sub(r"[^a-z]", "", _fold(ln.text))) in GRID_ROWS and ":" not in ln.text]
+    if columns is None or not rows:
+        return {}, set()
+    _, tilt = _fit([_centre(ln) for ln in [header, *numbers]])   # rows slope like the header
+    points = [(columns[mo], _centre(ln)[1] + tilt * (columns[mo] - _centre(ln)[0]))
+              for _, ln in rows for mo in range(1, 13)]
+    light = sample_brightness(page.path, points)
+    found: dict[str, list[int]] = {}
+    for i, (field, _) in enumerate(rows):
+        cells = light[12 * i:12 * i + 12]
+        paper = sorted(cells)[-3]
+        found.setdefault(field, []).extend(mo for mo, v in enumerate(cells, start=1) if v < FILLED * paper)
+    used = {ln.text.strip() for ln in [header, *numbers, *(ln for _, ln in rows)]}
+    return {k: sorted(set(v)) for k, v in found.items() if v}, used
 
 
 # ---------- commands ---------------------------------------------------------
@@ -781,17 +885,28 @@ _SINGLE_POUCH_FLAGS = ("name", "slug", "image")
 
 
 def read_pouch(group: list[Path], pages: dict[Path, OcrPage], layout: str | None = None) -> tuple[Path, dict]:
-    """(front photo, plant fields) for one pouch's photos; fields include 'article' when found."""
+    """(front photo, plant fields) for one pouch's photos; fields include 'article' when found.
+
+    Months come from the labels, or else from a month grid on the back (read from the photo).
+    """
     front = pick_front(group, pages)
     lines = [ln.text for p in [front, *(p for p in group if p != front)] for ln in pages[p].lines]
     layout = layout or pick_layout(lines)
     title, article = front_name(pages[front], layout)
     fields = parse_pouch_lines(lines, layout=layout, title=title)
+    used = set()
     if article:
         fields["article"] = article
-        leftover = [t for t in fields.get("ocr_text", []) if t != article]
-        fields = {k: v for k, v in fields.items() if k != "ocr_text"} | ({"ocr_text": leftover} if leftover else {})
-    return front, fields
+        used.add(article)
+    if not any(k in fields for k in ("sow_indoor", "sow_outdoor", "harvest")):
+        for back in (p for p in group if p != front):
+            grid, grid_used = grid_months(pages[back])
+            if grid:
+                fields |= {(_sow_field(fields.get("growing")) if k == "sow" else k): v for k, v in grid.items()}
+                used |= grid_used
+                break
+    leftover = [t for t in fields.pop("ocr_text", []) if t not in used]
+    return front, fields | ({"ocr_text": leftover} if leftover else {})
 
 
 def _pouch_checks(group: list[Path], pages: dict[Path, OcrPage], fields: dict) -> list[str]:

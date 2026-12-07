@@ -68,7 +68,7 @@ on write, placed after the known keys.
 - `build_parser() -> ArgumentParser` — the whole CLI; also used by `contract_block()`.
 - `run_ocr(image_paths: list[Path], quiet: bool = False) -> dict[Path, OcrPage]` — one `ocr --json` call; text, confidence and 0–1 top-left box per line, upright.
 - `title_line(page: OcrPage) -> str | None` — tallest name-like text; usually the plant name.
-- `parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict` — no side effects; plant fields from OCR text (front first). Months only from labels ("Såtid: feb-mars").
+- `parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict` — no side effects; plant fields from OCR text (front first). Months only from labels ("Såtid: feb-mars"); Såtid is the sowing month, indoors when the text says "Förkultiveras".
 - `plant_image_path(slug: str) -> str` — `media/plants/<slug>.jpg`, relative to data/.
 - `archive_plant_image(src: Path, slug: str, crop: str | None = None, snap: bool = False) -> str | None (None when snapping finds no picture).` — runs tools/pouch-image; writes JPEG, returns `plant_image_path(slug)`.
 - `resolve_crop(spec: str | None, page: OcrPage | None) -> tuple[str | None, bool]` — `--crop` value (auto/none/X,Y,W,H) to box and snap.
@@ -76,7 +76,9 @@ on write, placed after the known keys.
 - `picture_box(page: OcrPage, min_gap: float = 0.2, margin: float = 0.05) -> str | None` — tallest text-free band as X,Y,W,H, or None.
 - `pick_layout(lines: list[str]) -> str` — the layout whose supplier the text names, else "generic".
 - `front_name(page: OcrPage, layout: str) -> tuple[str | None, str | None]` — (name, article number) by the layout's name rule.
-- `read_pouch(group: list[Path], pages: dict[Path, OcrPage], layout: str | None = None) -> tuple[Path, dict]` — (front, fields) for one pouch.
+- `read_pouch(group: list[Path], pages: dict[Path, OcrPage], layout: str | None = None) -> tuple[Path, dict]` — (front, fields) for one pouch; months from labels, else from a month grid.
+- `grid_months(page: OcrPage) -> tuple[dict[str, list[int]], set[str]]` — ({"sow": …, "harvest": …}, OCR texts used) from a back's month grid: columns fitted to the header's month numbers, filled cells read by `sample_brightness`.
+- `sample_brightness(path: Path, points: list[tuple[float, float]]) -> list[float]` — brightness 0–1 around 0–1 points of the upright photo, via `pouch-image --sample`.
 - Command handlers: `cmd_<group>_<action>(a: argparse.Namespace) -> None`,
   wired via `p.set_defaults(func=…)`. Errors: `sys.exit("message")`.
 
@@ -98,7 +100,7 @@ data/plants/*.toml             catalogue
 data/{sowings,journal,batches}.csv
 data/media/plants/<slug>.jpg   plant pictures (always JPEG)
 notebooks/sowing_calendar.py          marimo notebook -> GitHub Pages
-tools/pouch-image              picture tool: upright, crop, trim to picture, JPEG (Swift, compiled on first use)
+tools/pouch-image              picture tool: upright, crop, trim to picture, JPEG; brightness at points (Swift, compiled on first use)
 .github/workflows/validate.yml garden validate + contract check on push/PR
 .github/workflows/pages.yml    render notebook to Pages on push to main
 .github/pull_request_template.md
@@ -147,7 +149,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
-- v0.4 (2026-12-07) — pouch ingest and pictures; `article` key; `qty` is seeds in the pouch (was written as `quantity`); `sun` checked.
+- v0.4 (2026-12-07) — pouch ingest and pictures; `article` key; `qty` is seeds in the pouch (was written as `quantity`); `sun` checked; month grids read from the photo.
 - v0.3 (2026-12-05) — GitHub Pages notebook export, repo layout section.
 - v0.2 (2026-12-05) — `contract` command, `iso_date`, `build_parser()`.
 - v0.1 (2026-12-05) — plants, sowings, journal, batches, calendar, validate.

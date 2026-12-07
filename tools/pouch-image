@@ -1,13 +1,16 @@
 #!/bin/sh
 # pouch-image: write a plant picture from a pouch photo as an upright JPEG (macOS, offline).
 #   pouch-image IN OUT [--box X,Y,W,H] [--snap]
-#     --box   crop: four 0-1 fractions, or four whole pixels, of the upright image, origin top-left
-#     --snap  after cropping, trim to the picture: the part that clearly differs from the paper
-#             colour at the crop's edge (at most 15 % per side); if none, nothing is written, exit 3
+#   pouch-image IN --sample "X,Y X,Y ..."
+#     --box    crop: four 0-1 fractions, or four whole pixels, of the upright image, origin top-left
+#     --snap   after cropping, trim to the picture: the part that clearly differs from the paper
+#              colour at the crop's edge (at most 15 % per side); if none, nothing is written, exit 3
+#     --sample print the brightness (0-1) around each point, given as 0-1 fractions of the
+#              upright image from the top-left, one per line; writes nothing
 # Compiled on first use to ~/.cache/garden/pouch-image-HASH, rebuilt when it changes (like ocr).
 set -eu
 
-[ $# -gt 0 ] && [ "$1" != -h ] && [ "$1" != --help ] || { sed -n '3,7s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+[ $# -gt 0 ] && [ "$1" != -h ] && [ "$1" != --help ] || { sed -n '3,10s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 
 dir=${XDG_CACHE_HOME:-$HOME/.cache}/garden
 src=$(sed -n "/^: <<'__SWIFT__'$/,/^__SWIFT__$/{//!p}" "$0")
@@ -49,14 +52,12 @@ func longestRun(_ v: [Double], threshold: Double, maxGap: Int) -> ClosedRange<In
     return best
 }
 
-/// The picture inside `image`: the longest run of rows, then of columns, whose pixels mostly differ
-/// clearly from the paper colour (the median of the image's outer edge). Nil if nothing big enough.
-func pictureBounds(in image: CIImage) -> CGRect? {
-    let scale = min(1, 400 / max(image.extent.width, image.extent.height))
+/// The image's pixels as RGBA bytes, scaled down to at most `maxSide`; row 0 is the top.
+func rgba(_ image: CIImage, maxSide: CGFloat) -> (w: Int, h: Int, px: [UInt8])? {
+    let scale = min(1, maxSide / max(image.extent.width, image.extent.height))
     let small = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
     guard let cg = CIContext().createCGImage(small, from: small.extent.integral) else { return nil }
     let w = cg.width, h = cg.height
-    guard w > 10, h > 10 else { return nil }
     var px = [UInt8](repeating: 0, count: w * h * 4)
     let drawn: Bool = px.withUnsafeMutableBytes { buf in
         guard let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8,
@@ -65,8 +66,35 @@ func pictureBounds(in image: CIImage) -> CGRect? {
         ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
         return true
     }
-    guard drawn else { return nil }
-    // in px, row 0 is the top of the image
+    return drawn ? (w, h, px) : nil
+}
+
+/// Mean brightness (0-1) of a small square around each point (0-1 fractions, top-left origin).
+func samples(_ image: CIImage, _ spec: String) -> [Double] {
+    guard let (w, h, px) = rgba(image, maxSide: 1200) else { fail("cannot read pixels") }
+    let r = max(1, w / 150)
+    return spec.split(separator: " ").map { point in
+        let v = point.split(separator: ",").compactMap { Double($0) }
+        guard v.count == 2, (0.0...1.0).contains(v[0]), (0.0...1.0).contains(v[1]) else {
+            fail("--sample: points are X,Y fractions, got \(point)", 2)
+        }
+        let cx = Int(v[0] * Double(w - 1)), cy = Int(v[1] * Double(h - 1))
+        var sum = 0.0, n = 0.0
+        for y in max(0, cy - r)...min(h - 1, cy + r) {
+            for x in max(0, cx - r)...min(w - 1, cx + r) {
+                let i = (y * w + x) * 4
+                sum += 0.2126 * Double(px[i]) + 0.7152 * Double(px[i + 1]) + 0.0722 * Double(px[i + 2])
+                n += 1
+            }
+        }
+        return sum / n / 255
+    }
+}
+
+/// The picture inside `image`: the longest run of rows, then of columns, whose pixels mostly differ
+/// clearly from the paper colour (the median of the image's outer edge). Nil if nothing big enough.
+func pictureBounds(in image: CIImage) -> CGRect? {
+    guard let (w, h, px) = rgba(image, maxSide: 400), w > 10, h > 10 else { return nil }
     func rgb(_ x: Int, _ y: Int) -> (Double, Double, Double) {
         let i = (y * w + x) * 4
         return (Double(px[i]), Double(px[i + 1]), Double(px[i + 2]))
@@ -115,18 +143,24 @@ func pictureBounds(in image: CIImage) -> CGRect? {
 
 var snap = false
 var boxSpec: String?
+var sampleSpec: String?
 var files: [String] = []
 var args = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = args.next() {
     switch arg {
     case "--snap": snap = true
+    case "--sample":
+        guard let v = args.next() else { fail("--sample needs points", 2) }
+        sampleSpec = v
     case "--box":
         guard let v = args.next() else { fail("--box needs X,Y,W,H", 2) }
         boxSpec = v
     default: files.append(arg)
     }
 }
-guard files.count == 2 else { fail("usage: pouch-image IN OUT [--box X,Y,W,H] [--snap]", 2) }
+guard files.count == (sampleSpec == nil ? 2 : 1) else {
+    fail("usage: pouch-image IN OUT [--box X,Y,W,H] [--snap] | pouch-image IN --sample \"X,Y ...\"", 2)
+}
 
 guard let loaded = CIImage(contentsOf: URL(fileURLWithPath: files[0]),
                            options: [.applyOrientationProperty: true]) else {
@@ -135,6 +169,11 @@ guard let loaded = CIImage(contentsOf: URL(fileURLWithPath: files[0]),
 // Pixels are now upright. Drop the file's metadata, or its rotation flag would make
 // every viewer of the output rotate the image a second time.
 var image = atOrigin(loaded).settingProperties([:])
+
+if let spec = sampleSpec {
+    print(samples(image, spec).map { String(format: "%.3f", $0) }.joined(separator: "\n"))
+    exit(0)
+}
 
 if let spec = boxSpec {
     let v = spec.split(separator: ",").map { Double($0.trimmingCharacters(in: .whitespaces)) }
