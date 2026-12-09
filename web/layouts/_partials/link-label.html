@@ -1,0 +1,6 @@
+{{/* URL -> short site name: Wikipedia, POWO, or the host without www. */}}
+{{ $host := (urls.Parse .).Host }}
+{{ $label := strings.TrimPrefix "www." $host }}
+{{ if strings.HasSuffix $host "wikipedia.org" }}{{ $label = "Wikipedia" }}{{ end }}
+{{ if eq $host "powo.science.kew.org" }}{{ $label = "POWO" }}{{ end }}
+{{ return $label }}

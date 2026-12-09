@@ -1,0 +1,6 @@
+{{/* (dict "kind" k) -> slice of (dict "slug" "p") sorted by name; kind defaults to flower. */}}
+{{ $out := slice }}
+{{ range $slug, $p := hugo.Data.plants }}
+  {{ if eq (default "flower" $p.kind) $.kind }}{{ $out = $out | append (dict "slug" $slug "p" $p "name" $p.name) }}{{ end }}
+{{ end }}
+{{ return sort $out "name" }}

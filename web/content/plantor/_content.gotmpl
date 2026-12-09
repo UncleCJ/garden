@@ -1,0 +1,4 @@
+{{/* One page per data/plants/<slug>.toml; the template reads the plant by slug. */}}
+{{ range $slug, $p := hugo.Data.plants }}
+  {{ $.AddPage (dict "path" $slug "kind" "page" "title" $p.name "params" (dict "slug" $slug)) }}
+{{ end }}

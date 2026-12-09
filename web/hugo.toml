@@ -1,0 +1,34 @@
+# The garden's public site. Build: hugo --source web (output in web/public/).
+# Reads the plant catalogue and logs straight from ../data; pictures are resized from
+# ../data/media at build time, so data/ stays the only source.
+baseURL = "/"
+locale = "sv"
+title = "Trädgården"
+disableKinds = ["taxonomy", "term", "rss", "sitemap", "robotstxt"]
+
+[markup.goldmark.renderer]
+unsafe = false
+
+# Defining any mount replaces the default for that folder, so all are listed.
+[module]
+[[module.mounts]]
+source = "content"
+target = "content"
+[[module.mounts]]
+source = "layouts"
+target = "layouts"
+[[module.mounts]]
+source = "assets"
+target = "assets"
+[[module.mounts]]
+source = "../data/media"
+target = "assets/media"
+[[module.mounts]]
+source = "../data"
+target = "data"
+files = ["plants/*.toml"]
+# Hugo's data folder no longer reads CSV, so the logs are assets, read with transform.Unmarshal.
+[[module.mounts]]
+source = "../data"
+target = "assets/logs"
+files = ["*.csv"]

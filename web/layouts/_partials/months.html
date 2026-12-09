@@ -1,0 +1,14 @@
+{{/* Month strip for one plant: a row per activity it has, twelve cells each. */}}
+{{ $p := . }}
+{{ $names := partial "month-names.html" }}
+<div class="months">
+  {{ range partial "activities.html" }}
+    {{ $act := . }}{{ $key := .key }}
+    {{ with index $p $key }}
+      {{ $on := . }}
+      <div class="mrow"><span class="mlabel">{{ $act.short }}</span>
+        {{ range $i, $m := seq 12 }}<span class="m{{ if in $on $m }} {{ $key }}{{ end }}" title="{{ index $names $i }}">{{ substr (index $names $i) 0 1 | upper }}</span>{{ end }}
+      </div>
+    {{ end }}
+  {{ end }}
+</div>

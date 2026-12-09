@@ -1,0 +1,21 @@
+{{ define "main" }}
+{{ $slug := .Params.slug }}
+{{ $p := index hugo.Data.plants $slug }}
+<article class="plant">
+  <figure>
+    {{ partial "picture.html" (dict "p" $p "w" 480 "class" "pic") }}
+    {{ partial "credit.html" $p }}
+  </figure>
+  <div class="about">
+    <h1>{{ $p.name }}</h1>
+    {{ with $p.latin }}<p class="latin">{{ . }}</p>{{ end }}
+    {{ partial "months.html" $p }}
+    {{ with partial "facts.html" $p }}<dl class="facts">{{ range . }}<dt>{{ .k }}</dt><dd>{{ .v }}</dd>{{ end }}</dl>{{ end }}
+    {{ with $p.notes }}<p>{{ replace . "\\n" "\n" | markdownify }}</p>{{ end }}
+    {{ with $p.growing }}<h2>Odling</h2><p>{{ replace . "\\n" "\n" | markdownify }}</p>{{ end }}
+    {{ partial "log.html" (dict "slug" $slug "file" "sowings" "title" "Sådder" "cols" (slice "date" "qty" "where" "note")) }}
+    {{ partial "log.html" (dict "slug" $slug "file" "journal" "title" "Dagbok" "cols" (slice "date" "tags" "text")) }}
+    {{ with $p.links }}<p class="links">{{ range $i, $u := . }}{{ if $i }} · {{ end }}<a href="{{ $u }}">{{ partial "link-label.html" $u }}</a>{{ end }}</p>{{ end }}
+  </div>
+</article>
+{{ end }}

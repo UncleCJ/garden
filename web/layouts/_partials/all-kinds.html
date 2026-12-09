@@ -1,0 +1,8 @@
+{{/* The kinds in use: known ones in display order, then any others. */}}
+{{ $used := slice }}
+{{ range hugo.Data.plants }}{{ $used = $used | append (default "flower" .kind) }}{{ end }}
+{{ $used = uniq $used }}
+{{ $out := slice }}
+{{ range partial "kinds.html" }}{{ if in $used .key }}{{ $out = $out | append . }}{{ end }}{{ end }}
+{{ range sort $used }}{{ if not (where (partial "kinds.html") "key" .) }}{{ $out = $out | append (dict "key" . "label" (title .)) }}{{ end }}{{ end }}
+{{ return $out }}

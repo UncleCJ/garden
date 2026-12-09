@@ -1,0 +1,25 @@
+{{ define "main" }}
+{{ $names := partial "month-names.html" }}
+<h1>Kalender</h1>
+<p class="legend">{{ range partial "activities.html" }}<span><span class="dot {{ .key }}"></span>{{ .long }}</span>{{ end }}</p>
+<div class="cal-wrap">
+<table class="cal">
+  <thead><tr><th></th>{{ range $names }}<th scope="col" title="{{ . }}"><span class="wide">{{ substr . 0 3 }}</span><span class="narrow">{{ substr . 0 1 | upper }}</span></th>{{ end }}</tr></thead>
+  {{ range partial "all-kinds.html" }}
+    <tbody>
+      <tr class="kind"><th colspan="13" scope="rowgroup">{{ .label }}</th></tr>
+      {{ range partial "plants-of-kind.html" (dict "kind" .key) }}
+        {{ $p := .p }}
+        <tr>
+          <th scope="row"><a href="{{ printf "plantor/%s/" .slug | relURL }}">{{ $p.name }}</a></th>
+          {{ range seq 12 }}
+            {{ $m := . }}
+            <td>{{ range partial "activities.html" }}{{ if in (index $p .key | default slice) $m }}<i class="{{ .key }}"></i>{{ end }}{{ end }}</td>
+          {{ end }}
+        </tr>
+      {{ end }}
+    </tbody>
+  {{ end }}
+</table>
+</div>
+{{ end }}

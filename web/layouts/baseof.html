@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
+  {{ with resources.Get "site.css" | minify | fingerprint }}<link rel="stylesheet" href="{{ .RelPermalink }}">{{ end }}
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="{{ "" | relURL }}">{{ site.Title }}</a>
+    <nav>
+      {{ $here := . }}
+      {{ range slice (dict "t" "Nu" "u" "") (dict "t" "Kalender" "u" "kalender/") (dict "t" "Plantor" "u" "plantor/") }}
+        {{ $on := or (eq $here.RelPermalink (.u | relURL)) (and (ne .u "") (hasPrefix $here.RelPermalink (.u | relURL))) }}
+        <a href="{{ .u | relURL }}"{{ if $on }} aria-current="page"{{ end }}>{{ .t }}</a>
+      {{ end }}
+    </nav>
+  </header>
+  <main>{{ block "main" . }}{{ end }}</main>
+</body>
+</html>

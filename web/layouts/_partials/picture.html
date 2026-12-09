@@ -1,0 +1,11 @@
+{{/* (dict "p" plant "w" width "class" c) -> a resized <img>, or an empty box. */}}
+{{ $img := "" }}
+{{ with .p.image }}{{ $img = resources.Get . }}{{ end }}
+{{ if $img }}
+  {{ $one := $img.Resize (printf "%dx q75" .w) }}
+  {{ $two := $img.Resize (printf "%dx q70" (mul .w 2)) }}
+  <img class="{{ .class }}" src="{{ $one.RelPermalink }}" srcset="{{ $one.RelPermalink }} 1x, {{ $two.RelPermalink }} 2x"
+       width="{{ $one.Width }}" height="{{ $one.Height }}" alt="{{ .p.name }}" loading="lazy">
+{{ else }}
+  <div class="{{ .class }} none"></div>
+{{ end }}

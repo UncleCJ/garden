@@ -1,0 +1,11 @@
+{{ define "main" }}
+{{ $kinds := partial "all-kinds.html" }}
+<h1>Plantor <span class="quiet">{{ len hugo.Data.plants }}</span></h1>
+<nav class="chips" aria-label="Slag">{{ range $kinds }}<a href="#{{ .key }}">{{ .label }}</a>{{ end }}</nav>
+{{ range $kinds }}
+  <section id="{{ .key }}">
+    <h2>{{ .label }}</h2>
+    <div class="cards">{{ range partial "plants-of-kind.html" (dict "kind" .key) }}{{ partial "card.html" . }}{{ end }}</div>
+  </section>
+{{ end }}
+{{ end }}

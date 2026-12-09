@@ -1,0 +1,21 @@
+{{/* (dict "slug" s "file" csv-name "title" t "cols" columns) -> this plant's rows of
+     data/<file>.csv, newest first, as a table; nothing when it has none. */}}
+{{ $ctx := . }}
+{{ $rows := slice }}
+{{ with resources.Get (printf "logs/%s.csv" .file) }}{{ $rows = transform.Unmarshal . }}{{ end }}
+{{ $hits := slice }}
+{{ if gt (len $rows) 1 }}
+  {{ $head := index $rows 0 }}
+  {{ range after 1 $rows }}
+    {{ $row := . }}
+    {{ $r := dict }}
+    {{ range $i, $h := $head }}{{ $r = merge $r (dict $h (index $row $i)) }}{{ end }}
+    {{ if eq $r.plant $ctx.slug }}{{ $hits = $hits | append $r }}{{ end }}
+  {{ end }}
+{{ end }}
+{{ with $hits }}
+  <h2>{{ $ctx.title }}</h2>
+  <table class="log">
+    {{ range sort . "date" "desc" }}{{ $r := . }}<tr>{{ range $ctx.cols }}<td>{{ index $r . }}</td>{{ end }}</tr>{{ end }}
+  </table>
+{{ end }}

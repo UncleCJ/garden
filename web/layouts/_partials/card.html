@@ -1,0 +1,9 @@
+{{/* (dict "slug" s "p" plant) -> a linked plant card. */}}
+<a class="card" href="{{ printf "plantor/%s/" .slug | relURL }}">
+  {{ partial "picture.html" (dict "p" .p "w" 240 "class" "pic") }}
+  <span class="body">
+    <span class="name">{{ .p.name }}</span>
+    {{ with .p.latin }}<span class="latin">{{ . }}</span>{{ end }}
+    {{ partial "months.html" .p }}
+  </span>
+</a>

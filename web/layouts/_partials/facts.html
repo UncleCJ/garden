@@ -1,0 +1,16 @@
+{{/* Plant -> slice of (dict "k" label "v" text) for the facts it has. */}}
+{{ $p := . }}
+{{ $sun := dict "full" "Sol" "partial" "Halvskugga" "shade" "Skugga" }}
+{{ $out := slice }}
+{{ with $p.sun }}{{ $out = $out | append (dict "k" "Läge" "v" (index $sun . | default .)) }}{{ end }}
+{{ with $p.height_cm }}{{ $out = $out | append (dict "k" "Höjd" "v" (printf "%v cm" .)) }}{{ end }}
+{{ with $p.sow_depth_cm }}{{ $out = $out | append (dict "k" "Sådjup" "v" (printf "%s cm" (partial "span.html" .))) }}{{ end }}
+{{ with $p.spacing_cm }}{{ $out = $out | append (dict "k" "Plantavstånd" "v" (printf "%s cm" (partial "span.html" .))) }}{{ end }}
+{{ with $p.germination_days }}{{ $out = $out | append (dict "k" "Grotid" "v" (printf "%s dagar" (partial "span.html" .))) }}{{ end }}
+{{ if isset $p "qty" }}{{ $out = $out | append (dict "k" "Antal frö" "v" (string $p.qty)) }}{{ end }}
+{{ with $p.colors }}{{ $out = $out | append (dict "k" "Färger" "v" (delimit . ", ")) }}{{ end }}
+{{ if $p.cut_flower }}{{ $out = $out | append (dict "k" "Snittblomma" "v" "ja") }}{{ end }}
+{{ $sup := delimit (slice (default "" $p.supplier) (cond (isset $p "article") (printf "art. %v" $p.article) "")) " " | strings.TrimSpace }}
+{{ with $sup }}{{ $out = $out | append (dict "k" "Leverantör" "v" .) }}{{ end }}
+{{ with $p.source }}{{ $out = $out | append (dict "k" "Källa" "v" .) }}{{ end }}
+{{ return $out }}

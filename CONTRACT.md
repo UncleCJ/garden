@@ -1,4 +1,4 @@
-# garden — contract v0.10
+# garden — contract v0.11
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -9,11 +9,11 @@
   production batches (cider, jam, juice …). Garden map planned later.
 - Repo is PUBLIC: no addresses, no secrets, no personal data beyond first names.
 - Single file `garden.py`, **Python ≥ 3.11, standard library only** (argparse, csv,
-  tomllib, pathlib, datetime). Visualisation lives separately in marimo notebooks
-  (`notebooks/*.py`, may use pandas/plotly via PEP 723 inline deps).
-- Notebooks are not rendered by GitHub; `pages.yml` exports `notebooks/sowing_calendar.py` to
-  static HTML on GitHub Pages on each push to main. Plant pictures are embedded in that page. Notebooks must run headless against
-  `data/` (no interactive-only cells required to produce output) and tolerate empty data.
+  tomllib, pathlib, datetime). The public site lives separately in `web/`, a Hugo project
+  that reads `data/` directly (plants via Hugo's data folder, the CSV logs as assets) and
+  resizes pictures at build time; no Python runs to build it.
+- `pages.yml` builds `web/` with Hugo and publishes it to GitHub Pages on each push to main.
+  Templates must tolerate missing optional fields and empty logs. Preview: `hugo server --source web`.
 - Plaintext data, human-editable, git-diff-friendly. Users edit files by hand too —
   code must tolerate missing optional fields.
 - Output is plain text tables for terminal use; no colours/TTY assumptions yet.
@@ -108,10 +108,10 @@ README.md                      human quickstart
 data/plants/*.toml             catalogue
 data/{sowings,journal,batches}.csv
 data/media/plants/<slug>.jpg   plant pictures (always JPEG)
-notebooks/sowing_calendar.py          marimo notebook -> GitHub Pages
+web/                           Hugo site -> GitHub Pages: Nu (by month), Kalender, Plantor, a page per plant
 tools/pouch-image              picture tool: upright, crop, trim to picture, JPEG; brightness at points (Swift, compiled on first use)
 .github/workflows/validate.yml garden validate + contract check on push/PR
-.github/workflows/pages.yml    render notebook to Pages on push to main
+.github/workflows/pages.yml    build web/ with Hugo to Pages on push to main
 .github/pull_request_template.md
 ```
 Requires on macOS: `ocr` with `--json` on PATH, and `swiftc` (both tools compile on first use).
@@ -121,7 +121,7 @@ Requires on macOS: `ocr` with `--json` on PATH, and `swiftc` (both tools compile
 ## 6. Known gaps / ideas (not implemented)
 Bouquet planner (cut flowers by colour × bloom month) · `beds.toml` garden map with
 bed IDs referenced from sowings · seeds left (qty minus sowings), sow-by year · row spacing ·
-`rich` output · editing/deleting rows via the CLI · interactive WASM notebook export.
+`rich` output · editing/deleting rows via the CLI · production batches on the site.
 
 ## 7. How to answer (for AI sessions)
 Return: (1) new or changed functions in full, (2) the parser snippet for `build_parser()`,
@@ -160,6 +160,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.11 (2026-12-09) — the site is a Hugo project in `web/` reading `data/`; the marimo notebook is gone.
 - v0.10 (2026-12-07) — pouch layouts for Nelson Garden, Agronom, Weibulls and Blomsterlandet plant tags; `front_name` takes the pouch's lines; `icon_row`.
 - v0.9 (2026-12-07) — `sow_depth_cm`, `spacing_cm`, `germination_days` (one value or a range); `plant add --depth/--spacing/--germination`.
 - v0.8 (2026-12-07) — `plant links` adds POWO, one link per site.

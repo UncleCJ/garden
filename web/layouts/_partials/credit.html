@@ -1,0 +1,7 @@
+{{/* image_credit "author, licence, https://source" -> "Foto: author, licence, Source" with a link. */}}
+{{ with .image_credit }}
+  {{ $m := findRESubmatch `^(.*?),?\s*(https://\S+)$` . 1 }}
+  <p class="credit">Foto:
+  {{ with $m }}{{ $u := index (index . 0) 2 }}{{ index (index . 0) 1 }}, <a href="{{ $u }}">{{ partial "link-label.html" $u }}</a>
+  {{ else }}{{ . }}{{ end }}</p>
+{{ end }}

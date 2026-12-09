@@ -18,11 +18,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - name: Render notebook
-        run: |
-          mkdir -p site
-          uvx marimo export html --sandbox --no-include-code notebooks/sowing_calendar.py -o site/index.html
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.172.0"   # the version the site was built and checked with
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Build site
+        run: hugo --source web --minify --baseURL "${{ steps.pages.outputs.base_url }}/" --destination ../site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

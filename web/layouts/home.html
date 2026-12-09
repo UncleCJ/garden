@@ -1,0 +1,43 @@
+{{ define "main" }}
+{{/* Every month is rendered; a few lines of script show this month, so the page never goes stale. */}}
+{{ $names := partial "month-names.html" }}
+<h1>Nu i trädgården</h1>
+<nav class="chips" aria-label="Månad">
+  {{ range $i, $n := $names }}<a href="#m{{ add $i 1 }}" data-m="{{ add $i 1 }}">{{ substr $n 0 3 }}</a>{{ end }}
+</nav>
+{{ range $i, $n := $names }}
+  {{ $m := add $i 1 }}
+  <section class="month" id="m{{ $m }}">
+    <h2>{{ $n | strings.FirstUpper }}</h2>
+    {{ $any := false }}
+    <div class="groups">
+    {{ range partial "activities.html" }}
+      {{ $act := . }}{{ $key := .key }}
+      {{ $hits := slice }}
+      {{ range $slug, $p := hugo.Data.plants }}{{ if in (index $p $key | default slice) $m }}{{ $hits = $hits | append (dict "slug" $slug "p" $p "name" $p.name) }}{{ end }}{{ end }}
+      {{ with $hits }}
+        {{ $any = true }}
+        <div class="group">
+          <h3><span class="dot {{ $key }}"></span>{{ $act.long }}</h3>
+          <ul class="mini">
+            {{ range sort . "name" }}
+              <li><a href="{{ printf "plantor/%s/" .slug | relURL }}">{{ partial "picture.html" (dict "p" .p "w" 48 "class" "thumb") }}<span>{{ .p.name }}</span></a></li>
+            {{ end }}
+          </ul>
+        </div>
+      {{ end }}
+    {{ end }}
+    </div>
+    {{ if not $any }}<p class="quiet">Inget att så eller skörda.</p>{{ end }}
+  </section>
+{{ end }}
+<script>
+  // Show one month: the one in the URL, else this month. Without script all months show.
+  const show = () => {
+    const m = (location.hash.match(/^#m(\d+)$/) || [])[1] || String(new Date().getMonth() + 1);
+    document.querySelectorAll("section.month").forEach(s => s.hidden = s.id !== "m" + m);
+    document.querySelectorAll(".chips a").forEach(a => a.toggleAttribute("aria-current", a.dataset.m === m));
+  };
+  addEventListener("hashchange", show); show();
+</script>
+{{ end }}
