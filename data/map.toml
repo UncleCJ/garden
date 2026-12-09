@@ -16,9 +16,11 @@ crop = [1550, 1050, 2750, 3300]
 
 # Text sizes for labels, in drawing units (53 ≈ 1 m). `map read` gives each label the name
 # nearest its handwriting; set another in map-labels.csv's size column, or a number.
+# A label of size 0 (hidden) is not shown, neither as text nor as handwriting.
 [label_sizes]
 default = 28
 small = 9
+hidden = 0
 
 # Stamps: pictures placed many times in the drawing, keyed by a hash of the picture.
 # The export adds a table for each new one and saves its picture as media/map/stamps/<key>.png.

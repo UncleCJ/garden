@@ -1642,10 +1642,11 @@ def label_sizes() -> dict[str, float]:
 
 
 def size_name(height: float, sizes: dict[str, float]) -> str:
-    """The named size nearest the writing's height (by ratio), or the height itself if none are named."""
-    if not sizes:
+    """The named size nearest the writing's height (by ratio; hidden ones aside), or the height itself."""
+    shown = {n: v for n, v in sizes.items() if v > 0}
+    if not shown:
         return f"{height:.1f}"
-    return min(sizes, key=lambda n: abs(math.log(max(height, 0.1) / sizes[n])))
+    return min(shown, key=lambda n: abs(math.log(max(height, 0.1) / shown[n])))
 
 
 def read_labels(drawing: str, layer_name: str) -> list[dict]:
@@ -1718,8 +1719,11 @@ def cmd_map_read(a: argparse.Namespace) -> None:
 
 
 def write_labels(root: ET.Element, rows: list[dict], sizes: dict[str, float]) -> int:
-    """Put a <text> in place of each label that has text; a label left empty keeps its handwriting."""
-    by_key = {(r["layer"], r["key"]): r for r in rows if r["text"].strip()}
+    """Put a <text> in place of each label that has text; a label left empty keeps its handwriting,
+    and one of size 0 is not shown at all."""
+    def size(r):
+        return float(sizes.get(r["size"], 0) if r["size"] in sizes else r["size"])
+    by_key = {(r["layer"], r["key"]): r for r in rows if r["text"].strip() or size(r) == 0}
     done = 0
     for layer in [g for g in root if g.tag == SVG + "g"]:
         for strokes in cluster_strokes(layer) if any(k[0] == layer.get("id") for k in by_key) else []:
@@ -1728,7 +1732,8 @@ def write_labels(root: ET.Element, rows: list[dict], sizes: dict[str, float]) ->
                 continue
             for e in strokes:
                 layer.remove(e)
-            layer.append(_text_element(r, float(sizes.get(r["size"], 0) or r["size"])))
+            if size(r) > 0:
+                layer.append(_text_element(r, size(r)))
             done += 1
     return done
 
@@ -1790,7 +1795,7 @@ def cmd_map_export(a: argparse.Namespace) -> None:
     print()
     table(sorted(stamps, key=lambda r: -r["uses"]), ["stamp", "uses", "name", "picture"])
     if a.dry_run:
-        print(f"\n(dry run) {pruned} unused definitions dropped, {labelled} labels as text; nothing written")
+        print(f"\n(dry run) {pruned} unused definitions dropped, {labelled} labels as text or hidden; nothing written")
         return
     out = DATA / MAP_SVG
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -1799,7 +1804,7 @@ def cmd_map_export(a: argparse.Namespace) -> None:
     if new:
         with (DATA / MAP_CONFIG).open("a", encoding="utf-8") as f:
             f.writelines(f"\n[stamps.{r['stamp']}]   # placed {r['uses']}×\n" for r in new)
-    print(f"\nwrote data/{MAP_SVG} ({out.stat().st_size // 1024} kB); {labelled} labels as text; {len(new)} new stamps in {MAP_CONFIG}")
+    print(f"\nwrote data/{MAP_SVG} ({out.stat().st_size // 1024} kB); {labelled} labels as text or hidden; {len(new)} new stamps in {MAP_CONFIG}")
 
 
 def check_map() -> list[str]:

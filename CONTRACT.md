@@ -1,4 +1,4 @@
-# garden — contract v0.13
+# garden — contract v0.14
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -66,7 +66,7 @@ repo. `garden map export DRAWING.svg` writes `media/map/garden.svg` from it, as 
 | drop_layers | list[str] | top-level layers (by id) left out; the background map tile shows the address, so it must be listed |
 | crop | list[number] | `[x, y, width, height]` in the drawing's units; omitted = the whole drawing |
 | units_per_metre | number | drawing units per metre; the export draws a 10 m scale bar in the lower right corner |
-| label_sizes.`<name>` | number | a named text size for labels, in drawing units: `default` (28) for names on the map, `small` (9) for tight spots |
+| label_sizes.`<name>` | number | a named text size for labels, in drawing units: `default` (28) for names on the map, `small` (9) for tight spots, `hidden` (0) |
 | stamps.`<key>`.name | str | what the stamp stands for |
 | stamps.`<key>`.image | str | path relative to data/ of a picture shown in the stamp's place; file must exist |
 
@@ -87,6 +87,16 @@ edge; raspberries grow along the bottom fence (≈2940,3940); the gate is bottom
 (≈2120,4100); the "10 m" scale line is below the plot (≈2540–3070,4360). Some sketches
 bottom right (≈3670–4140,4630–5000) have no readable text.
 
+Numbered places, for sowings (`--where`), the journal and conversation; positions approximate:
+- `bed-1` … `bed-6`: pallet-collar beds in the leftmost fourth of the main plant bed, numbered
+  clockwise from top right: 1–3 down the right column (≈3160–3210,3550–3730), 4–6 up the left
+  (≈3110–3160,3570–3750, 4 at the bottom). The digits are drawn on the map.
+- `bed-7` … `bed-9`: the three new pallet-collar beds on the lawn, upper left, numbered from the
+  bottom: 7 (≈2050,2315), 8 (≈2075,2185), 9 (≈2090,2060). No digits drawn yet.
+- `compost-1` … `compost-6`, clockwise, digits drawn: 1–3 the warm composts, circles in a row
+  (≈3750–3870,3500–3550); 4–6 the cold ones, rectangles stacked down the fence (≈3950–3980,
+  3510–3620). (Warm = circles is read from the order CJ named them in.)
+
 A stamp is a picture the drawing places many times (a plant icon); `<key>` is the first 8 hex
 digits of the SHA-256 of its bytes, so it survives re-exports. The export saves each stamp's own
 picture as `media/map/stamps/<key>.png` and appends a `[stamps.<key>]` table for each new one.
@@ -97,7 +107,8 @@ strokes into labels (strokes within 12 units of each other), renders each label 
 drawn, reads both with `ocr` and keeps the reading with more letters. It writes one row per label
 to `data/map-labels.csv`: `key,layer,x,y,angle,size,ocr,text` — key = first 8 hex of the
 SHA-256 of the label's stroke ids; x, y its centre; angle the writing's slant (for reading; text
-is set level); size a name from `[label_sizes]` (the one nearest the handwriting) or a number;
+is set level); size a name from `[label_sizes]` (the one nearest the handwriting) or a number,
+0 (`hidden`) to show the label not at all;
 lines joined by ` | `. Correct `text` and `size` by hand; reading the layer again keeps a
 corrected text and the size. `map export` puts a `<text>` in place of each label with text, and
 leaves a label with empty text as handwriting: empty it until the reading is checked.
@@ -212,6 +223,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.14 (2026-12-09) — a label of size 0 (`hidden`) is not shown; numbered places `bed-1`…`bed-9`, `compost-1`…`compost-6`.
 - v0.13 (2026-12-09) — `[label_sizes]` in map.toml; `map-labels.csv` size is a named size; Names back on the map.
 - v0.12 (2026-12-09) — garden map: `garden map export` (layers left out, crop, stamps by hash, replacement pictures) and `map read` (handwritten labels OCR'd into `data/map-labels.csv`, written as text); the site shows the map.
 - v0.11 (2026-12-09) — the site is a Hugo project in `web/` reading `data/`; the marimo notebook is gone.
