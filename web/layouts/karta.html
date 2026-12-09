@@ -5,4 +5,10 @@
 {{ else }}
   <p>Ingen karta än: kör <code>garden map export</code>.</p>
 {{ end }}
+{{/* Views: the map turned and cropped to frames drawn in it (garden map export). */}}
+{{ range resources.Match "media/map/views/*.svg" }}
+  {{ $name := path.BaseName .Name }}
+  <h2 id="{{ $name }}">{{ $name }}</h2>
+  <img class="map" src="{{ .RelPermalink }}" alt="Karta: {{ $name }}" loading="lazy">
+{{ end }}
 {{ end }}
