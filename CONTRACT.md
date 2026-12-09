@@ -74,6 +74,18 @@ Scale: lengths in the drawing, `crop` and `map-labels.csv` are in the drawing's 
 (530 units tick to tick); the fenced plot is roughly 40–45 m across. Re-measure if the drawing
 is rescaled in Concepts.
 
+Orientation, from CJ's notes layer (New_Layer_33, left out of the map); positions are drawing
+units (x right, y down), read with `ocr` and by eye, so approximate:
+the main house is the large building top right of the plot, with the kitchen (≈3180,2170) and
+the porch (≈2930,2230) on its lower side; "lakeside" is the north-east edge (≈2890,1570), along
+the blue shoreline; the wood storage (≈2100,1250) and the play house (≈2320,1290) are the squares at
+the top; the sandbox (≈2180,2110) and new plant beds (≈2070,2210) are on
+the left; a garden shower (≈3700,2400), the shed (≈3580,2650), the BBQ (≈3510,2820) and the
+guest house (≈3690,3060) line the right side; the road and fence run along the left (west)
+edge; raspberries grow along the bottom fence (≈2940,3940); the gate is bottom left
+(≈2120,4100); the "10 m" scale line is below the plot (≈2540–3070,4360). Some sketches
+bottom right (≈3670–4140,4630–5000) have no readable text.
+
 A stamp is a picture the drawing places many times (a plant icon); `<key>` is the first 8 hex
 digits of the SHA-256 of its bytes, so it survives re-exports. The export saves each stamp's own
 picture as `media/map/stamps/<key>.png` and appends a `[stamps.<key>]` table for each new one.
