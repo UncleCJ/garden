@@ -65,9 +65,14 @@ repo. `garden map export DRAWING.svg` writes `media/map/garden.svg` from it, as 
 |---|---|---|
 | drop_layers | list[str] | top-level layers (by id) left out; the background map tile shows the address, so it must be listed |
 | crop | list[number] | `[x, y, width, height]` in the drawing's units; omitted = the whole drawing |
-| units_per_metre | number | drawing units per metre, measured on a scale line; not read by code yet |
+| units_per_metre | number | drawing units per metre; the export draws a 10 m scale bar in the lower right corner |
 | stamps.`<key>`.name | str | what the stamp stands for |
 | stamps.`<key>`.image | str | path relative to data/ of a picture shown in the stamp's place; file must exist |
+
+Scale: lengths in the drawing, `crop` and `map-labels.csv` are in the drawing's own units.
+53 units ≈ 1 m (1 unit ≈ 1.9 cm), measured on a line marked "10 m" in the notes layer
+(530 units tick to tick); the fenced plot is roughly 40–45 m across. Re-measure if the drawing
+is rescaled in Concepts.
 
 A stamp is a picture the drawing places many times (a plant icon); `<key>` is the first 8 hex
 digits of the SHA-256 of its bytes, so it survives re-exports. The export saves each stamp's own

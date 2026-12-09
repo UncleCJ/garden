@@ -1451,7 +1451,7 @@ MAP_SVG = "media/map/garden.svg"         # relative to data/, like plant picture
 STAMPS_DIR = "media/map/stamps"
 MAP_LABELS = "map-labels.csv"            # in data/: handwriting read by `map read`, text hand-corrected
 LABEL_COLS = ["key", "layer", "x", "y", "angle", "size", "ocr", "text"]
-LABEL_GAP = 12        # strokes this close (drawing units) belong to the same label
+LABEL_GAP = 12        # strokes this close (drawing units; 12 ≈ 23 cm) belong to the same label
 LABEL_SCALE = 6       # pixels per drawing unit when rendering a label for OCR
 LINE_BREAK = " | "    # separates a label's lines in map-labels.csv
 SVG = "{http://www.w3.org/2000/svg}"
@@ -1739,6 +1739,24 @@ def frame(root: ET.Element, crop: list[float] | None) -> None:
     root.attrib.pop("height", None)
 
 
+def scale_bar(root: ET.Element, units_per_metre: float, metres: int = 10) -> None:
+    """A bar `metres` long in the lower right corner of the view, ticked at both ends and halfway."""
+    x0, y0, w, h = (float(v) for v in root.get("viewBox").split())
+    length = metres * units_per_metre
+    margin, tick, size = 0.03 * w, 0.01 * w, 0.015 * w
+    right, base = x0 + w - margin, y0 + h - margin
+    left = right - length
+    style = {"stroke": "#000", "stroke-width": f"{size / 5:g}", "stroke-linecap": "square", "fill": "none"}
+    g = ET.SubElement(root, SVG + "g", {"id": "scale-bar"})
+    d = f"M {left:g} {base:g} H {right:g}" + "".join(
+        f" M {x:g} {base - tick:g} V {base:g}" for x in (left, left + length / 2, right))
+    ET.SubElement(g, SVG + "path", {"d": d, **style})
+    label = ET.SubElement(g, SVG + "text", {
+        "x": f"{right:g}", "y": f"{base - tick - size / 3:g}", "font-size": f"{size:g}",
+        "font-family": "Helvetica, Arial, sans-serif", "text-anchor": "end"})
+    label.text = f"{metres} m"
+
+
 def cmd_map_export(a: argparse.Namespace) -> None:
     """Write the garden map from a drawing (Concepts SVG export), without its background."""
     config = load_map_config()
@@ -1749,6 +1767,8 @@ def cmd_map_export(a: argparse.Namespace) -> None:
     stamps = swap_stamps(root, config.get("stamps", {}), write=not a.dry_run)
     labelled = write_labels(root, load_labels())
     frame(root, config.get("crop"))
+    if config.get("units_per_metre"):
+        scale_bar(root, config["units_per_metre"])
     table([{"layer": n, "elements": k, "kept": "no" if d else "yes"} for n, k, d in layers],
           ["layer", "elements", "kept"])
     print()

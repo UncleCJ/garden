@@ -1072,4 +1072,4 @@
       <use xlink:href="#IMAGE_DEF_1763eb1b-3730-45c7-a3ae-8ea0c11fd54b" width="512" height="512" clip-path="url(#CLIP_a18e0713-12c8-4e05-8ee2-aafbd180f6ba)" />
     </g>
   </g>
-  </svg>
+  <g id="scale-bar"><path d="M 3687.5 4267.5 H 4217.5 M 3687.5 4240 V 4267.5 M 3952.5 4240 V 4267.5 M 4217.5 4240 V 4267.5" stroke="#000" stroke-width="8.25" stroke-linecap="square" fill="none" /><text x="4217.5" y="4226.25" font-size="41.25" font-family="Helvetica, Arial, sans-serif" text-anchor="end">10 m</text></g></svg>

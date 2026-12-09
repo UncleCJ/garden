@@ -7,7 +7,8 @@
 # names in handwriting, read into map-labels.csv) is left out until the names are tidied.
 drop_layers = ["New_Layer_32", "New_Layer_33", "Names"]
 
-# Scale: a line marked "10 m" in New_Layer_33 is 530 units long, tick to tick.
+# Scale: a line marked "10 m" in New_Layer_33 is 530 units long, tick to tick, so
+# 1 unit ≈ 1.9 cm. The export draws a 10 m scale bar from this; leave it out for none.
 units_per_metre = 53
 
 # The part of the drawing to show: x, y, width, height in the drawing's own units.
