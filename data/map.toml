@@ -4,8 +4,8 @@
 # Top-level layers to leave out. New_Layer_32 is the background map tile: it shows the
 # street name and house number, and this repository is public. New_Layer_33 holds notes on
 # where things are (house, porch, shed …), for orientation, not for the map. Names (plant
-# names in handwriting, read into map-labels.csv) is left out until the names are tidied.
-drop_layers = ["New_Layer_32", "New_Layer_33", "Names"]
+# names in handwriting) is kept: map-labels.csv says which labels become text.
+drop_layers = ["New_Layer_32", "New_Layer_33"]
 
 # Scale: a line marked "10 m" in New_Layer_33 is 530 units long, tick to tick, so
 # 1 unit ≈ 1.9 cm. The export draws a 10 m scale bar from this; leave it out for none.
@@ -13,6 +13,12 @@ units_per_metre = 53
 
 # The part of the drawing to show: x, y, width, height in the drawing's own units.
 crop = [1550, 1050, 2750, 3300]
+
+# Text sizes for labels, in drawing units (53 ≈ 1 m). `map read` gives each label the name
+# nearest its handwriting; set another in map-labels.csv's size column, or a number.
+[label_sizes]
+default = 28
+small = 9
 
 # Stamps: pictures placed many times in the drawing, keyed by a hash of the picture.
 # The export adds a table for each new one and saves its picture as media/map/stamps/<key>.png.

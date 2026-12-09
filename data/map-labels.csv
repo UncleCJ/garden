@@ -1,30 +1,30 @@
 key,layer,x,y,angle,size,ocr,text
-8e95ba91,Names,1815.0,1530.3,0.0,27.6,Suöbär | (kopsifol),Suöbär | (kopsifol)
-ce8b3ca3,Names,2008.5,1518.1,3.9,25.5,Schersmin,Schersmin
-3b83ddda,Names,2873.4,1545.5,3.3,24.8,Schersmin,Schersmin
-174a3169,Names,2864.4,1691.8,0.0,35.5,Vallört,Vallört
-93fedaf0,Names,3064.6,1717.4,0.0,33.7,Vallört,Vallört
-a57ff939,Names,3224.9,1784.4,0.0,44.9,Sren,Sren
-efd520d0,Names,2972.0,1973.1,50.0,11.7,,
-0d1b3329,Names,2087.4,2009.0,6.2,30.2,Scherswin,Scherswin
-133ae8cc,Names,1979.9,2283.1,0.0,27.6,Rosentry | (kaprifol),Rosentry | (kaprifol)
-06934afd,Names,3390.8,2379.3,0.1,25.9,Angsvāda,Angsvāda
-b5c3b4d4,Names,2057.1,2792.5,0.0,21.7,Suöbär | (kopsifol),Suöbär | (kopsifol)
-bf2b4004,Names,3641.0,2849.6,27.2,13.3,Schersmin | (Akleja),Schersmin | (Akleja)
-72ac1d78,Names,2330.1,3053.5,3.0,27.6,Надтоги,Надтоги
-94be651b,Names,3639.9,3085.8,0.0,10.3,tocat | biörubär,tocat | biörubär
-94cb11cb,Names,3657.0,3143.8,0.0,9.0,majs | solros | bonor | tomapiotros) | (маi=),majs | solros | bonor | tomapiotros) | (маi=)
-92246aea,Names,2215.4,3279.2,4.7,30.7,Scherswin,Scherswin
-cfc0d8e0,Names,3248.6,3476.0,2.9,16.2,varporatis,varporatis
-f030464b,Names,3344.6,3495.8,0.0,8.6,lök,lök
-07ef51ba,Names,3256.5,3521.2,0.0,8.6,lök,lök
-7aa8f8f5,Names,3107.2,3575.7,0.0,5.6,smultron | målla? | borlolti | bónor | spenat,smultron | målla? | borlolti | bónor | spenat
-42ab8b38,Names,3179.4,3560.4,6.0,5.1,artor,artor
-30dd811d,Names,3372.6,3570.9,5.3,13.8,sommarporatis,sommarporatis
-e81f96c7,Names,3127.5,3593.5,-23.7,4.8,saled,saled
-c42bded1,Names,3296.3,3613.9,5.9,16.6,arsporatis,arsporatis
-7718e63f,Names,3189.6,3646.5,0.0,18.2,morst | rádisa,morst | rádisa
-99f1f4ed,Names,3607.0,3640.2,6.6,13.8,rabarber,rabarber
-ffa72a7e,Names,3389.3,3638.2,0.0,8.6,lök,lök
-1ea37a83,Names,3145.1,3681.0,0.0,5.4,broccoli | ring | blom ring | bloama bomb bloama,broccoli | ring | blom ring | bloama bomb bloama
-9ca40045,Names,3223.4,3724.2,0.0,8.3,"jordärts- | kookor | goadök | blom | с , Вoть КinдnaÙ","jordärts- | kookor | goadök | blom | с , Вoть КinдnaÙ"
+8e95ba91,Names,1815.0,1530.3,0.0,default,Suöbär | (kopsifol),Snöbär | (kaprifol)
+ce8b3ca3,Names,2008.5,1518.1,3.9,default,Schersmin,Schersmin | (akleja)
+3b83ddda,Names,2873.4,1545.5,3.3,default,Schersmin,Schersmin | (akleja)
+174a3169,Names,2864.4,1691.8,0.0,default,Vallört,Vallört
+93fedaf0,Names,3064.6,1717.4,0.0,default,Vallört,Vallört
+a57ff939,Names,3224.9,1784.4,0.0,default,Sren,Syren
+efd520d0,Names,2972.0,1973.1,50.0,small,,Pion
+0d1b3329,Names,2087.4,2009.0,6.2,default,Scherswin,Schersmin | (akleja)
+133ae8cc,Names,1979.9,2283.1,0.0,default,Rosentry | (kaprifol),Rosentry | (kaprifol)
+06934afd,Names,3390.8,2379.3,0.1,default,Angsvāda,Ängsvädd
+b5c3b4d4,Names,2057.1,2792.5,0.0,default,Suöbär | (kopsifol),Snöbär | (kaprifol)
+bf2b4004,Names,3641.0,2849.6,27.2,default,Schersmin | (Akleja),Schersmin | (akleja)
+72ac1d78,Names,2330.1,3053.5,3.0,default,Надтоги,
+94be651b,Names,3639.9,3085.8,0.0,small,tocat | biörubär,
+94cb11cb,Names,3657.0,3143.8,0.0,small,majs | solros | bonor | tomapiotros) | (маi=),
+92246aea,Names,2215.4,3279.2,4.7,default,Scherswin,Schersmin | (akleja)
+cfc0d8e0,Names,3248.6,3476.0,2.9,default,varporatis,
+f030464b,Names,3344.6,3495.8,0.0,small,lök,
+07ef51ba,Names,3256.5,3521.2,0.0,small,lök,
+7aa8f8f5,Names,3107.2,3575.7,0.0,small,smultron | målla? | borlolti | bónor | spenat,
+42ab8b38,Names,3179.4,3560.4,6.0,small,artor,
+30dd811d,Names,3372.6,3570.9,5.3,small,sommarporatis,
+e81f96c7,Names,3127.5,3593.5,-23.7,small,saled,
+c42bded1,Names,3296.3,3613.9,5.9,default,arsporatis,
+7718e63f,Names,3189.6,3646.5,0.0,default,morst | rádisa,
+99f1f4ed,Names,3607.0,3640.2,6.6,small,rabarber,
+ffa72a7e,Names,3389.3,3638.2,0.0,small,lök,
+1ea37a83,Names,3145.1,3681.0,0.0,small,broccoli | ring | blom ring | bloama bomb bloama,
+9ca40045,Names,3223.4,3724.2,0.0,small,"jordärts- | kookor | goadök | blom | с , Вoть КinдnaÙ",

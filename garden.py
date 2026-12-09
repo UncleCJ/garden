@@ -1635,6 +1635,19 @@ def _letters(page: OcrPage) -> int:
     return sum(ch.isalpha() for ln in page.lines for ch in ln.text)
 
 
+def label_sizes() -> dict[str, float]:
+    """The named text sizes of map.toml's [label_sizes], in drawing units."""
+    path = DATA / MAP_CONFIG
+    return tomllib.loads(path.read_text(encoding="utf-8")).get("label_sizes", {}) if path.exists() else {}
+
+
+def size_name(height: float, sizes: dict[str, float]) -> str:
+    """The named size nearest the writing's height (by ratio), or the height itself if none are named."""
+    if not sizes:
+        return f"{height:.1f}"
+    return min(sizes, key=lambda n: abs(math.log(max(height, 0.1) / sizes[n])))
+
+
 def read_labels(drawing: str, layer_name: str) -> list[dict]:
     """OCR each label of one layer: rendered level and as drawn, keeping the reading with more letters."""
     root = ET.parse(drawing).getroot()
@@ -1644,6 +1657,7 @@ def read_labels(drawing: str, layer_name: str) -> list[dict]:
     for g in [g for g in root if g.tag == SVG + "g" and g is not layer]:
         root.remove(g)
     labels = [(s, _label_shape(s)) for s in cluster_strokes(layer)]
+    sizes = label_sizes()
     with tempfile.TemporaryDirectory() as tmp:
         renders = []
         for i, (strokes, shape) in enumerate(labels):
@@ -1662,7 +1676,7 @@ def read_labels(drawing: str, layer_name: str) -> list[dict]:
         _, _, _, h = shape["level"]
         rows.append({"key": label_key(strokes), "layer": layer_name,
                      "x": f"{shape['centre'][0]:.1f}", "y": f"{shape['centre'][1]:.1f}",
-                     "angle": f"{shape['angle']:.1f}", "size": f"{0.7 * h / max(len(lines), 1):.1f}",
+                     "angle": f"{shape['angle']:.1f}", "size": size_name(0.7 * h / max(len(lines), 1), sizes),
                      "ocr": LINE_BREAK.join(lines), "text": LINE_BREAK.join(lines)})
     return rows
 
@@ -1683,10 +1697,12 @@ def save_labels(rows: list[dict]) -> None:
 
 
 def merge_labels(old: list[dict], new: list[dict], layer: str) -> list[dict]:
-    """New readings of a layer replace its old rows, but a hand-corrected text is kept."""
+    """New readings of a layer replace its old rows, but a hand-corrected text, and any size, is kept."""
     corrected = {r["key"]: r["text"] for r in old if r["layer"] == layer and r["text"] != r["ocr"]}
+    sized = {r["key"]: r["size"] for r in old if r["layer"] == layer}
     for r in new:
         r["text"] = corrected.get(r["key"], r["text"])
+        r["size"] = sized.get(r["key"], r["size"])
     return [r for r in old if r["layer"] != layer] + new
 
 
@@ -1701,7 +1717,7 @@ def cmd_map_read(a: argparse.Namespace) -> None:
     print(f"\n{len(rows)} labels of {a.layer} in data/{MAP_LABELS}; correct the text column by hand")
 
 
-def write_labels(root: ET.Element, rows: list[dict]) -> int:
+def write_labels(root: ET.Element, rows: list[dict], sizes: dict[str, float]) -> int:
     """Put a <text> in place of each label that has text; a label left empty keeps its handwriting."""
     by_key = {(r["layer"], r["key"]): r for r in rows if r["text"].strip()}
     done = 0
@@ -1712,16 +1728,16 @@ def write_labels(root: ET.Element, rows: list[dict]) -> int:
                 continue
             for e in strokes:
                 layer.remove(e)
-            layer.append(_text_element(r))
+            layer.append(_text_element(r, float(sizes.get(r["size"], 0) or r["size"])))
             done += 1
     return done
 
 
-def _text_element(r: dict) -> ET.Element:
-    x, y, size = float(r["x"]), float(r["y"]), float(r["size"])
+def _text_element(r: dict, size: float) -> ET.Element:
+    x, y = float(r["x"]), float(r["y"])
     lines = r["text"].split(LINE_BREAK.strip())
     t = ET.Element(SVG + "text", {
-        "x": r["x"], "y": f"{y - size * (len(lines) - 1) / 2:.1f}", "font-size": r["size"],
+        "x": r["x"], "y": f"{y - size * (len(lines) - 1) / 2:.1f}", "font-size": f"{size:g}",
         "font-family": "Helvetica, Arial, sans-serif", "text-anchor": "middle",
         "dominant-baseline": "central",
         "id": f"label-{r['key']}"})
@@ -1765,7 +1781,7 @@ def cmd_map_export(a: argparse.Namespace) -> None:
     layers = drop_layers(root, config.get("drop_layers", []))
     pruned = prune_defs(root)
     stamps = swap_stamps(root, config.get("stamps", {}), write=not a.dry_run)
-    labelled = write_labels(root, load_labels())
+    labelled = write_labels(root, load_labels(), config.get("label_sizes", {}))
     frame(root, config.get("crop"))
     if config.get("units_per_metre"):
         scale_bar(root, config["units_per_metre"])
@@ -1795,8 +1811,13 @@ def check_map() -> list[str]:
         config = tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as e:
         return [f"{MAP_CONFIG}: invalid TOML: {e}"]
-    return [f"{MAP_CONFIG}: stamps.{k}: image not found: {r['image']}"
-            for k, r in config.get("stamps", {}).items() if "image" in r and not (DATA / r["image"]).is_file()]
+    errors = [f"{MAP_CONFIG}: stamps.{k}: image not found: {r['image']}"
+              for k, r in config.get("stamps", {}).items() if "image" in r and not (DATA / r["image"]).is_file()]
+    sizes = config.get("label_sizes", {})
+    for r in load_labels():
+        if r["size"] not in sizes and not re.fullmatch(r"\d+(\.\d+)?", r["size"]):
+            errors.append(f"{MAP_LABELS}: {r['key']}: size {r['size']!r} is neither a number nor in [label_sizes]")
+    return errors
 
 
 # ---------- argument parsing -------------------------------------------------

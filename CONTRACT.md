@@ -1,4 +1,4 @@
-# garden — contract v0.12
+# garden — contract v0.13
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -66,6 +66,7 @@ repo. `garden map export DRAWING.svg` writes `media/map/garden.svg` from it, as 
 | drop_layers | list[str] | top-level layers (by id) left out; the background map tile shows the address, so it must be listed |
 | crop | list[number] | `[x, y, width, height]` in the drawing's units; omitted = the whole drawing |
 | units_per_metre | number | drawing units per metre; the export draws a 10 m scale bar in the lower right corner |
+| label_sizes.`<name>` | number | a named text size for labels, in drawing units: `default` (28) for names on the map, `small` (9) for tight spots |
 | stamps.`<key>`.name | str | what the stamp stands for |
 | stamps.`<key>`.image | str | path relative to data/ of a picture shown in the stamp's place; file must exist |
 
@@ -95,9 +96,12 @@ Handwriting comes as pen strokes. `garden map read DRAWING.svg --layer Names` gr
 strokes into labels (strokes within 12 units of each other), renders each label level and as
 drawn, reads both with `ocr` and keeps the reading with more letters. It writes one row per label
 to `data/map-labels.csv`: `key,layer,x,y,angle,size,ocr,text` — key = first 8 hex of the
-SHA-256 of the label's stroke ids; x, y its centre; angle the writing's slant (for reading; text is set level); lines joined by
-` | `. Correct `text` by hand; reading the layer again keeps a corrected text. `map export` puts a
-`<text>` in place of each label with text, and leaves a label with empty text as handwriting.
+SHA-256 of the label's stroke ids; x, y its centre; angle the writing's slant (for reading; text
+is set level); size a name from `[label_sizes]` (the one nearest the handwriting) or a number;
+lines joined by ` | `. Correct `text` and `size` by hand; reading the layer again keeps a
+corrected text and the size. `map export` puts a `<text>` in place of each label with text, and
+leaves a label with empty text as handwriting: empty it until the reading is checked.
+`garden validate` checks that each size is a name or a number.
 
 ## 3. Internal API (stable helpers — reuse, don't duplicate)
 - `slugify(text) -> str` — lowercase, å/ä→a, ö→o, non-alnum runs → `-`.
@@ -208,6 +212,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.13 (2026-12-09) — `[label_sizes]` in map.toml; `map-labels.csv` size is a named size; Names back on the map.
 - v0.12 (2026-12-09) — garden map: `garden map export` (layers left out, crop, stamps by hash, replacement pictures) and `map read` (handwritten labels OCR'd into `data/map-labels.csv`, written as text); the site shows the map.
 - v0.11 (2026-12-09) — the site is a Hugo project in `web/` reading `data/`; the marimo notebook is gone.
 - v0.10 (2026-12-07) — pouch layouts for Nelson Garden, Agronom, Weibulls and Blomsterlandet plant tags; `front_name` takes the pouch's lines; `icon_row`.
