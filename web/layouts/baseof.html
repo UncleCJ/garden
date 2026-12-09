@@ -11,7 +11,7 @@
     <a class="brand" href="{{ "" | relURL }}">{{ site.Title }}</a>
     <nav>
       {{ $here := . }}
-      {{ range slice (dict "t" "Nu" "u" "") (dict "t" "Kalender" "u" "kalender/") (dict "t" "Plantor" "u" "plantor/") }}
+      {{ range slice (dict "t" "Nu" "u" "") (dict "t" "Kalender" "u" "kalender/") (dict "t" "Plantor" "u" "plantor/") (dict "t" "Karta" "u" "karta/") }}
         {{ $on := or (eq $here.RelPermalink (.u | relURL)) (and (ne .u "") (hasPrefix $here.RelPermalink (.u | relURL))) }}
         <a href="{{ .u | relURL }}"{{ if $on }} aria-current="page"{{ end }}>{{ .t }}</a>
       {{ end }}

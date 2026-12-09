@@ -1,0 +1,8 @@
+{{ define "main" }}
+<h1>Karta</h1>
+{{ with resources.Get "media/map/garden.svg" }}
+  <img class="map" src="{{ .RelPermalink }}" alt="Karta över trädgården">
+{{ else }}
+  <p>Ingen karta än: kör <code>garden map export</code>.</p>
+{{ end }}
+{{ end }}
