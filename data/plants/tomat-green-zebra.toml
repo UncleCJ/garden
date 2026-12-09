@@ -1,0 +1,15 @@
+name = "Tomat - Green Zebra"
+latin = "Solanum lycopersicum"
+kind = "vegetable"
+supplier = "Impecta"
+article = "9689"
+sow_indoor = [2, 3, 4]
+harvest = [7, 8, 9, 10]
+height_cm = 200
+sow_depth_cm = [0.5]
+spacing_cm = [50]
+germination_days = [5, 15]
+notes = "Särskilt lämpad som salladstomat. Halvstora, ca 100 gram, gulgröna frukter med mörkgröna strimmor, mycket tunnskalig. Härlig, vindruvlik arom. För växthus och varma utelägen."
+growing = "Förkultiveras inomhus i krukor.februari-april. Fyll krukorna med 2/3 planteringsjord och 1/3 såjord ovanpå. Håll sådden vid 22-25 grader, efter groning 18-20 grader och șå ljust som möjligt. Utplanteras efter avhärdning i växthus eller på varmt frilandsläge när frostrisken är över. Uppbindes. Sidoskotten tjyvas."
+image = "media/plants/tomat-green-zebra.jpg"
+ocr_text = ["Förkuttivering", "impecta", "FRÖ", "HANDEL", "E", "Impecta Fröhandel - den naturliga frökällan", "Växtpass/Plant passport", "B SE-D1160", "C 9689 HC22", "D-NL", "Sista förs.", "9/2027", "20 tro", "Ettårig", "Växtläge", "Mer information", "Lagsta garanterad grobarhet: 70 %", "Amatorsort", "Eko", "EU-kvalitet", "SE-04-EKO", "EU Jordbruk", "FSC", "weu Slung", "MIX", "Paper | Supporting", "meponabia fortatey", "FSC C047276", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "332756 096895 >"]

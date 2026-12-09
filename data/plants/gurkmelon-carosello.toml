@@ -1,0 +1,12 @@
+name = "Gurkmelon - Carosello"
+latin = "Cucumus melo"
+supplier = "Impecta"
+article = "9123"
+height_cm = 50
+sow_depth_cm = [50]
+germination_days = [5, 15]
+notes = "Spännande äldre gurksort som liknar någonting mellan gurka och melon. Ovalą frukter, ca 15 cm länga, först gröna, övergår i gult vid full mognad. Välsmakande, fast, saftigt fruktkött som mest liknar melon. Frukterna äts färska i sallader eller som dessertfrukt. Varmt växtläge. Bildar korta rankor."
+qty = 15
+growing = "Förkultiveras inomhus i planteringsjord. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Placera i ca 25 grader, efter groning 16-20 grader. Utplanteras efter avhärdning när frostrisken är över. Odlas på varmt utomhuslage eller växthus. Skördas när frukterna börjar övergå i gult."
+image = "media/plants/gurkmelon-carosello.jpg"
+ocr_text = ["B", "Förkultivering", "impecta", "FRÖ", "HANDEL", "Impecta Fröhandel - den naturliga frökällan", "Batch: FI33", "Sista förs. 9/2027", "Ettäng", "Vaxtlage", "Mer Information", "2 cm", "Manad", "Sâtid", "Skördetid", "Lagsta garanterad grobarhet: 80 %", "cU-kvalitet", "1234 567 89 101112", "MIX", "Paper Boppotory", "rsapoouibis", "FSC", "FSC® C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "7", "332756 091234"]
