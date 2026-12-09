@@ -8,6 +8,8 @@
 </head>
 <body>
   <header class="top">
+    {{/* Internal links: relURL on a path without a leading slash ("plantor/x/"). With a
+         leading slash relURL skips the base URL, and links break under /garden/ on Pages. */}}
     <a class="brand" href="{{ "" | relURL }}">{{ site.Title }}</a>
     <nav>
       {{ $here := . }}
