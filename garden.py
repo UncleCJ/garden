@@ -13,19 +13,25 @@ Interfaces are documented in CONTRACT.md - keep it in sync (`garden contract`).
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import datetime as dt
 import difflib
+import hashlib
 import json
+import math
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import tomllib
 import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -1182,6 +1188,7 @@ def cmd_validate(a):
                 errors.append(f"{name}.csv:{i}: bad date {r['date']!r}")
             if r.get("plant") and r["plant"] not in plants:
                 errors.append(f"{name}.csv:{i}: unknown plant {r['plant']!r}")
+    errors += check_map()
     print("\n".join(errors) or f"ok - {len(plants)} plants, all files valid")
     sys.exit(1 if errors else 0)
 
@@ -1438,6 +1445,340 @@ def cmd_crop(a: argparse.Namespace) -> None:
     print(f"{a.slug}: image -> {rel}" + (f" (box {crop})" if crop else "") + (" (dry run)" if a.dry_run else ""))
 
 
+# ---------- garden map -------------------------------------------------------
+MAP_CONFIG = "map.toml"                  # in data/
+MAP_SVG = "media/map/garden.svg"         # relative to data/, like plant pictures
+STAMPS_DIR = "media/map/stamps"
+MAP_LABELS = "map-labels.csv"            # in data/: handwriting read by `map read`, text hand-corrected
+LABEL_COLS = ["key", "layer", "x", "y", "angle", "size", "ocr", "text"]
+LABEL_GAP = 12        # strokes this close (drawing units) belong to the same label
+LABEL_SCALE = 6       # pixels per drawing unit when rendering a label for OCR
+LINE_BREAK = " | "    # separates a label's lines in map-labels.csv
+SVG = "{http://www.w3.org/2000/svg}"
+HREFS = ("{http://www.w3.org/1999/xlink}href", "href")
+_URL_REF = re.compile(r"url\(#([^)]+)\)")
+_MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+         ".svg": "image/svg+xml", ".webp": "image/webp"}
+for _prefix, _uri in (("", SVG[1:-1]), ("xlink", HREFS[0][1:-5]),
+                      ("inkscape", "http://www.inkscape.org/namespaces/inkscape"),
+                      ("sodipodi", "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd")):
+    ET.register_namespace(_prefix, _uri)
+
+
+def load_map_config() -> dict:
+    path = DATA / MAP_CONFIG
+    if not path.exists():
+        sys.exit(f"{path} not found: it names the layers to leave out (the background shows the address)")
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def drop_layers(root: ET.Element, names: list[str]) -> list[tuple[str, int, bool]]:
+    """Remove the named top-level layers; return (layer, elements, dropped) for every layer."""
+    layers = []
+    for g in [c for c in root if c.tag == SVG + "g"]:
+        name = g.get("id", "")
+        layers.append((name, sum(1 for _ in g.iter()), name in names))
+        if name in names:
+            root.remove(g)
+    return layers
+
+
+def _refs(el: ET.Element) -> set[str]:
+    """Ids an element points to: href="#id" or url(#id) in any attribute."""
+    out = {v[1:] for k, v in el.attrib.items() if k in HREFS and v.startswith("#")}
+    return out | {m for v in el.attrib.values() for m in _URL_REF.findall(v)}
+
+
+def prune_defs(root: ET.Element) -> int:
+    """Drop <defs> entries nothing points to any more, such as a dropped layer's picture."""
+    defs = [d for d in root.iter(SVG + "defs")]
+    entries = {c.get("id"): (d, c) for d in defs for c in d if c.get("id")}
+    inside = {id(e) for d in defs for e in d.iter()}
+    outside = [e for e in root.iter() if id(e) not in inside]
+    wanted, todo = set(), {i for e in outside for i in _refs(e)}
+    while todo:
+        i = todo.pop()
+        if i in wanted or i not in entries:
+            continue
+        wanted.add(i)
+        todo |= {j for e in entries[i][1].iter() for j in _refs(e)}
+    for i, (d, c) in entries.items():
+        if i not in wanted:
+            d.remove(c)
+    return len(entries) - len(wanted)
+
+
+def _data_url(raw: bytes, mime: str) -> str:
+    return f"data:{mime};base64,{base64.b64encode(raw).decode()}"
+
+
+def swap_stamps(root: ET.Element, config: dict, write: bool) -> list[dict]:
+    """Key each stamp (an embedded picture placed many times) by a hash of its bytes; put in the
+    replacement picture map.toml names, and keep the drawing's own one in STAMPS_DIR to look at."""
+    uses = Counter(next((u.get(h) for h in HREFS if u.get(h)), "")[1:] for u in root.iter(SVG + "use"))
+    rows = []
+    for im in root.iter(SVG + "image"):
+        attr = next((h for h in HREFS if im.get(h, "").startswith("data:")), None)
+        if attr is None:
+            continue
+        head, b64 = im.get(attr).split(",", 1)
+        raw = base64.b64decode(b64)
+        key = hashlib.sha256(raw).hexdigest()[:8]
+        own = f"{STAMPS_DIR}/{key}{next((s for s, m in _MIME.items() if m in head), '.png')}"
+        if write and not (DATA / own).exists():
+            (DATA / own).parent.mkdir(parents=True, exist_ok=True)
+            (DATA / own).write_bytes(raw)
+        rec = config.get(key, {})
+        picture = rec.get("image", own)
+        if "image" in rec:
+            path = DATA / rec["image"]
+            if not path.is_file():
+                sys.exit(f"{MAP_CONFIG}: stamps.{key}: image not found: {path}")
+            im.set(attr, _data_url(path.read_bytes(), _MIME.get(path.suffix.lower(), "image/png")))
+        rows.append({"stamp": key, "uses": uses[im.get("id")], "name": rec.get("name", ""),
+                     "picture": picture, "new": key not in config})
+    return rows
+
+
+# A label is a cluster of handwritten strokes in one layer; its key is a hash of its stroke ids,
+# which Concepts keeps from one export to the next.
+_NUMBER = re.compile(r"-?\d+(?:\.\d*)?")
+
+
+def _points(el: ET.Element) -> list[tuple[float, float]]:
+    """The points of a stroke (path d) or dot (circle); paths in Concepts exports are absolute."""
+    if el.get("cx"):
+        return [(float(el.get("cx")), float(el.get("cy")))]
+    n = [float(v) for v in _NUMBER.findall(el.get("d", ""))]
+    return list(zip(n[0::2], n[1::2]))
+
+
+def _box(pts: list[tuple[float, float]]) -> tuple[float, float, float, float]:
+    xs, ys = [x for x, _ in pts], [y for _, y in pts]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def cluster_strokes(layer: ET.Element) -> list[list[ET.Element]]:
+    """Group the layer's strokes whose boxes come within LABEL_GAP of each other."""
+    els = [e for e in layer if _points(e)]
+    boxes = [_box(_points(e)) for e in els]
+    parent = list(range(len(els)))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    for i, a in enumerate(boxes):
+        for j in range(i + 1, len(els)):
+            b = boxes[j]
+            if a[0] - LABEL_GAP <= b[2] and b[0] - LABEL_GAP <= a[2] and a[1] - LABEL_GAP <= b[3] and b[1] - LABEL_GAP <= a[3]:
+                parent[root(i)] = root(j)
+    groups: dict[int, list[ET.Element]] = {}
+    for i, e in enumerate(els):
+        groups.setdefault(root(i), []).append(e)
+    return sorted(groups.values(), key=lambda g: _box([p for e in g for p in _points(e)])[1::-1])
+
+
+def label_key(strokes: list[ET.Element]) -> str:
+    return hashlib.sha256(" ".join(sorted(e.get("id", "") for e in strokes)).encode()).hexdigest()[:8]
+
+
+def _slant(pts: list[tuple[float, float]]) -> float:
+    """Direction of the writing in degrees (clockwise, as SVG rotates); 0 unless clearly elongated."""
+    mx, my = sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+    sxx = sum((x - mx) ** 2 for x, _ in pts)
+    syy = sum((y - my) ** 2 for _, y in pts)
+    sxy = sum((x - mx) * (y - my) for x, y in pts)
+    angle = 0.5 * math.atan2(2 * sxy, sxx - syy)
+    spread = math.hypot(sxx - syy, 2 * sxy)
+    long_, short = (sxx + syy + spread) / 2, (sxx + syy - spread) / 2
+    return math.degrees(angle) if abs(math.degrees(angle)) < 60 and long_ > 4 * max(short, 1e-9) else 0.0
+
+
+def _turned(pts, angle: float, centre: tuple[float, float]):
+    """The points turned by -angle around centre: the writing made level."""
+    c, s = math.cos(math.radians(-angle)), math.sin(math.radians(-angle))
+    cx, cy = centre
+    return [(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c) for x, y in pts]
+
+
+def _label_shape(strokes: list[ET.Element]) -> dict:
+    """Centre, slant and level box (width, height) of a label."""
+    pts = [p for e in strokes for p in _points(e)]
+    x0, y0, x1, y1 = _box(pts)
+    centre = ((x0 + x1) / 2, (y0 + y1) / 2)
+    angle = _slant(pts)
+    lx0, ly0, lx1, ly1 = _box(_turned(pts, angle, centre))
+    return {"centre": centre, "angle": angle, "level": (lx0, ly0, lx1 - lx0, ly1 - ly0)}
+
+
+def _render_label(root: ET.Element, layer: ET.Element, strokes: list[ET.Element], angle: float,
+                  shape: dict, out: Path) -> None:
+    """A PNG of just these strokes, turned by -angle so the writing is level."""
+    keep = {id(e) for e in strokes}
+    for e in layer:
+        e.set("display", "inline" if id(e) in keep else "none")
+    cx, cy = shape["centre"]
+    layer.set("transform", f"rotate({-angle:.2f} {cx:.2f} {cy:.2f})")
+    x0, y0, x1, y1 = _box(_turned([p for e in strokes for p in _points(e)], angle, shape["centre"]))
+    pad = LABEL_GAP
+    w, h = x1 - x0 + 2 * pad, y1 - y0 + 2 * pad
+    root.set("viewBox", f"{x0 - pad:.2f} {y0 - pad:.2f} {w:.2f} {h:.2f}")
+    root.set("width", str(round(w * LABEL_SCALE)))
+    root.set("height", str(round(h * LABEL_SCALE)))
+    out.with_suffix(".svg").write_bytes(ET.tostring(root))
+    subprocess.run(["rsvg-convert", "-b", "white", str(out.with_suffix(".svg")), "-o", str(out)], check=True)
+
+
+def _letters(page: OcrPage) -> int:
+    return sum(ch.isalpha() for ln in page.lines for ch in ln.text)
+
+
+def read_labels(drawing: str, layer_name: str) -> list[dict]:
+    """OCR each label of one layer: rendered level and as drawn, keeping the reading with more letters."""
+    root = ET.parse(drawing).getroot()
+    layer = next((g for g in root if g.tag == SVG + "g" and g.get("id") == layer_name), None)
+    if layer is None:
+        sys.exit(f"{drawing}: no layer {layer_name!r}")
+    for g in [g for g in root if g.tag == SVG + "g" and g is not layer]:
+        root.remove(g)
+    labels = [(s, _label_shape(s)) for s in cluster_strokes(layer)]
+    with tempfile.TemporaryDirectory() as tmp:
+        renders = []
+        for i, (strokes, shape) in enumerate(labels):
+            for j, angle in enumerate({0.0, shape["angle"]}):
+                out = Path(tmp) / f"{i:04d}-{j}.png"
+                _render_label(root, layer, strokes, angle, shape, out)
+                renders.append((i, out))
+        pages = run_ocr([out for _, out in renders], quiet=True)
+        best: dict[int, OcrPage] = {}
+        for i, out in renders:
+            if i not in best or _letters(pages[out]) > _letters(best[i]):
+                best[i] = pages[out]
+    rows = []
+    for i, (strokes, shape) in enumerate(labels):
+        lines = [ln.text for ln in best[i].lines]
+        _, _, _, h = shape["level"]
+        rows.append({"key": label_key(strokes), "layer": layer_name,
+                     "x": f"{shape['centre'][0]:.1f}", "y": f"{shape['centre'][1]:.1f}",
+                     "angle": f"{shape['angle']:.1f}", "size": f"{0.7 * h / max(len(lines), 1):.1f}",
+                     "ocr": LINE_BREAK.join(lines), "text": LINE_BREAK.join(lines)})
+    return rows
+
+
+def load_labels() -> list[dict]:
+    path = DATA / MAP_LABELS
+    if not path.exists():
+        return []
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def save_labels(rows: list[dict]) -> None:
+    with (DATA / MAP_LABELS).open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=LABEL_COLS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def merge_labels(old: list[dict], new: list[dict], layer: str) -> list[dict]:
+    """New readings of a layer replace its old rows, but a hand-corrected text is kept."""
+    corrected = {r["key"]: r["text"] for r in old if r["layer"] == layer and r["text"] != r["ocr"]}
+    for r in new:
+        r["text"] = corrected.get(r["key"], r["text"])
+    return [r for r in old if r["layer"] != layer] + new
+
+
+def cmd_map_read(a: argparse.Namespace) -> None:
+    """Read a layer's handwriting into map-labels.csv, one row per label, text to correct by hand."""
+    rows = read_labels(a.drawing, a.layer)
+    table([{**r, "text": r["text"][:60]} for r in rows], ["key", "x", "y", "angle", "text"])
+    if a.dry_run:
+        print(f"\n(dry run) {len(rows)} labels; nothing written")
+        return
+    save_labels(merge_labels(load_labels(), rows, a.layer))
+    print(f"\n{len(rows)} labels of {a.layer} in data/{MAP_LABELS}; correct the text column by hand")
+
+
+def write_labels(root: ET.Element, rows: list[dict]) -> int:
+    """Put a <text> in place of each label that has text; a label left empty keeps its handwriting."""
+    by_key = {(r["layer"], r["key"]): r for r in rows if r["text"].strip()}
+    done = 0
+    for layer in [g for g in root if g.tag == SVG + "g"]:
+        for strokes in cluster_strokes(layer) if any(k[0] == layer.get("id") for k in by_key) else []:
+            r = by_key.get((layer.get("id"), label_key(strokes)))
+            if r is None:
+                continue
+            for e in strokes:
+                layer.remove(e)
+            layer.append(_text_element(r))
+            done += 1
+    return done
+
+
+def _text_element(r: dict) -> ET.Element:
+    x, y, size = float(r["x"]), float(r["y"]), float(r["size"])
+    lines = r["text"].split(LINE_BREAK.strip())
+    t = ET.Element(SVG + "text", {
+        "x": r["x"], "y": f"{y - size * (len(lines) - 1) / 2:.1f}", "font-size": r["size"],
+        "font-family": "Helvetica, Arial, sans-serif", "text-anchor": "middle",
+        "dominant-baseline": "central",
+        "id": f"label-{r['key']}"})
+    for i, line in enumerate(lines):
+        span = ET.SubElement(t, SVG + "tspan", {"x": f"{x:g}", "dy": "0" if i == 0 else f"{size:g}"})
+        span.text = line.strip()
+    return t
+
+
+def frame(root: ET.Element, crop: list[float] | None) -> None:
+    """Show only the crop box (drawing units) and let the page set the size."""
+    if crop:
+        root.set("viewBox", " ".join(f"{v:g}" for v in crop))
+    root.set("width", "100%")
+    root.attrib.pop("height", None)
+
+
+def cmd_map_export(a: argparse.Namespace) -> None:
+    """Write the garden map from a drawing (Concepts SVG export), without its background."""
+    config = load_map_config()
+    tree = ET.parse(a.drawing)
+    root = tree.getroot()
+    layers = drop_layers(root, config.get("drop_layers", []))
+    pruned = prune_defs(root)
+    stamps = swap_stamps(root, config.get("stamps", {}), write=not a.dry_run)
+    labelled = write_labels(root, load_labels())
+    frame(root, config.get("crop"))
+    table([{"layer": n, "elements": k, "kept": "no" if d else "yes"} for n, k, d in layers],
+          ["layer", "elements", "kept"])
+    print()
+    table(sorted(stamps, key=lambda r: -r["uses"]), ["stamp", "uses", "name", "picture"])
+    if a.dry_run:
+        print(f"\n(dry run) {pruned} unused definitions dropped, {labelled} labels as text; nothing written")
+        return
+    out = DATA / MAP_SVG
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tree.write(out, encoding="utf-8", xml_declaration=True)
+    new = [r for r in stamps if r["new"]]
+    if new:
+        with (DATA / MAP_CONFIG).open("a", encoding="utf-8") as f:
+            f.writelines(f"\n[stamps.{r['stamp']}]   # placed {r['uses']}×\n" for r in new)
+    print(f"\nwrote data/{MAP_SVG} ({out.stat().st_size // 1024} kB); {labelled} labels as text; {len(new)} new stamps in {MAP_CONFIG}")
+
+
+def check_map() -> list[str]:
+    """map.toml parses and every replacement picture exists."""
+    path = DATA / MAP_CONFIG
+    if not path.exists():
+        return []
+    try:
+        config = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as e:
+        return [f"{MAP_CONFIG}: invalid TOML: {e}"]
+    return [f"{MAP_CONFIG}: stamps.{k}: image not found: {r['image']}"
+            for k, r in config.get("stamps", {}).items() if "image" in r and not (DATA / r["image"]).is_file()]
+
+
 # ---------- argument parsing -------------------------------------------------
 def _add_picture_args(p: argparse.ArgumentParser) -> None:
     """--crop, shared by `pouch ingest` and `crop`."""
@@ -1559,6 +1900,18 @@ def build_parser() -> argparse.ArgumentParser:
     _add_picture_args(p_crop)
     p_crop.add_argument("--dry-run", action="store_true", help="preview without writing files")
     p_crop.set_defaults(func=cmd_crop)
+
+    p_map = sub.add_parser("map", help="the garden map, drawn elsewhere")
+    p_map_sub = p_map.add_subparsers(required=True, metavar="action")
+    p = p_map_sub.add_parser("export", help=f"write data/{MAP_SVG} from a drawing, as data/{MAP_CONFIG} says")
+    p.add_argument("drawing", help="SVG export of the drawing (stays outside the repo)")
+    p.add_argument("--dry-run", action="store_true", help="list layers and stamps without writing files")
+    p.set_defaults(func=cmd_map_export)
+    p = p_map_sub.add_parser("read", help=f"OCR a layer's handwriting into data/{MAP_LABELS}")
+    p.add_argument("drawing", help="SVG export of the drawing")
+    p.add_argument("--layer", default="Names", help="layer id (Concepts layer name; default Names)")
+    p.add_argument("--dry-run", action="store_true", help="show the readings without writing files")
+    p.set_defaults(func=cmd_map_read)
 
     return ap
 

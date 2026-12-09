@@ -1,0 +1,52 @@
+# Garden map: `garden map export DRAWING.svg` writes media/map/garden.svg from the drawing
+# (an SVG export from Concepts). The drawing itself stays outside the repo.
+
+# Top-level layers to leave out. New_Layer_32 is the background map tile: it shows the
+# street name and house number, and this repository is public. New_Layer_33 holds notes on
+# where things are (house, porch, shed …), for orientation, not for the map. Names (plant
+# names in handwriting, read into map-labels.csv) is left out until the names are tidied.
+drop_layers = ["New_Layer_32", "New_Layer_33", "Names"]
+
+# Scale: a line marked "10 m" in New_Layer_33 is 530 units long, tick to tick.
+units_per_metre = 53
+
+# The part of the drawing to show: x, y, width, height in the drawing's own units.
+crop = [1550, 1050, 2750, 3300]
+
+# Stamps: pictures placed many times in the drawing, keyed by a hash of the picture.
+# The export adds a table for each new one and saves its picture as media/map/stamps/<key>.png.
+# Give it a name, and set image = "media/..." to show another picture in its place.
+
+[stamps.ae592f44]   # placed 4×
+
+[stamps.4ddba220]   # placed 7×
+
+[stamps.09801dfa]   # placed 5×
+
+[stamps.082ebb88]   # placed 4×
+
+[stamps.42fcddc9]   # placed 10×
+
+[stamps.52e37889]   # placed 1×
+
+[stamps.4e31c622]   # placed 1×
+
+[stamps.57aaaf4c]   # placed 1×
+
+[stamps.165d402a]   # placed 26×
+
+[stamps.43b83aa8]   # placed 2×
+
+[stamps.685cb012]   # placed 4×
+
+[stamps.ede51c30]   # placed 10×
+
+[stamps.ce8b8456]   # placed 1×
+
+[stamps.5fbc4dce]   # placed 1×
+
+[stamps.0f63e6dd]   # placed 1×
+
+[stamps.a00a8fed]   # placed 31×
+
+[stamps.b62deaf1]   # placed 1×

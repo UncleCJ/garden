@@ -34,6 +34,15 @@ The folder is git-ignored: the photos show the suppliers' artwork, so only the c
 is committed, in `data/media/plants/`. They are kept so pouches can be ingested again when the
 parser improves. They are in CJ's main checkout only.
 
+## Garden map
+```sh
+garden map read ~/Downloads/Drawing.svg     # handwriting in layer Names -> data/map-labels.csv
+garden map export ~/Downloads/Drawing.svg   # Concepts export -> data/media/map/garden.svg (site: Karta)
+```
+The drawing stays out of the repo; its background layer (with the address) is left out.
+Correct the OCR'd names in the `text` column of `data/map-labels.csv`, then export again.
+To show another picture for a stamp, name it in `data/map.toml` (see `CONTRACT.md` §2.3).
+
 ## More
 - `CONTRACT.md` — the full description of data and commands (also for AI sessions).
 - Site: GitHub Pages for this repo (see Settings → Pages for the URL), built from `web/` with Hugo.

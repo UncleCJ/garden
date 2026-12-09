@@ -1,4 +1,4 @@
-# garden — contract v0.11
+# garden — contract v0.12
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -6,7 +6,7 @@
 
 ## 1. Purpose & constraints
 - Personal garden system for two people: seed catalogue, sowing log, garden journal,
-  production batches (cider, jam, juice …). Garden map planned later.
+  production batches (cider, jam, juice …), and a garden map drawn elsewhere.
 - Repo is PUBLIC: no addresses, no secrets, no personal data beyond first names.
 - Single file `garden.py`, **Python ≥ 3.11, standard library only** (argparse, csv,
   tomllib, pathlib, datetime). The public site lives separately in `web/`, a Hugo project
@@ -58,6 +58,30 @@ on write, placed after the known keys.
 - All `date` fields are ISO `YYYY-MM-DD`. Rows are never rewritten by the CLI;
   corrections are done by hand in an editor and checked with `garden validate`.
 
+### 2.3 Map — `data/map.toml` and `data/media/map/`
+The map is drawn in Concepts on the iPad and exported as SVG; that drawing stays outside the
+repo. `garden map export DRAWING.svg` writes `media/map/garden.svg` from it, as `map.toml` says:
+| key | type | notes |
+|---|---|---|
+| drop_layers | list[str] | top-level layers (by id) left out; the background map tile shows the address, so it must be listed |
+| crop | list[number] | `[x, y, width, height]` in the drawing's units; omitted = the whole drawing |
+| units_per_metre | number | drawing units per metre, measured on a scale line; not read by code yet |
+| stamps.`<key>`.name | str | what the stamp stands for |
+| stamps.`<key>`.image | str | path relative to data/ of a picture shown in the stamp's place; file must exist |
+
+A stamp is a picture the drawing places many times (a plant icon); `<key>` is the first 8 hex
+digits of the SHA-256 of its bytes, so it survives re-exports. The export saves each stamp's own
+picture as `media/map/stamps/<key>.png` and appends a `[stamps.<key>]` table for each new one.
+Layer ids are Concepts' layer names; object names are not exported.
+
+Handwriting comes as pen strokes. `garden map read DRAWING.svg --layer Names` groups a layer's
+strokes into labels (strokes within 12 units of each other), renders each label level and as
+drawn, reads both with `ocr` and keeps the reading with more letters. It writes one row per label
+to `data/map-labels.csv`: `key,layer,x,y,angle,size,ocr,text` — key = first 8 hex of the
+SHA-256 of the label's stroke ids; x, y its centre; angle the writing's slant (for reading; text is set level); lines joined by
+` | `. Correct `text` by hand; reading the layer again keeps a corrected text. `map export` puts a
+`<text>` in place of each label with text, and leaves a label with empty text as handwriting.
+
 ## 3. Internal API (stable helpers — reuse, don't duplicate)
 - `slugify(text) -> str` — lowercase, å/ä→a, ö→o, non-alnum runs → `-`.
 - `months(spec: str|None) -> list[int]` — `"3-5,9"` → `[3,4,5,9]`; drops out-of-range values.
@@ -108,20 +132,25 @@ README.md                      human quickstart
 data/plants/*.toml             catalogue
 data/{sowings,journal,batches}.csv
 data/media/plants/<slug>.jpg   plant pictures (always JPEG)
-web/                           Hugo site -> GitHub Pages: Nu (by month), Kalender, Plantor, a page per plant
+web/                           Hugo site -> GitHub Pages: Nu (by month), Kalender, Plantor, a page per plant, Karta
+data/map.toml                  map export settings and stamp names
+data/map-labels.csv            handwritten labels: OCR reading and corrected text
+data/media/map/                garden.svg (derived map) and stamps/<key>.png
 tools/pouch-image              picture tool: upright, crop, trim to picture, JPEG; brightness at points (Swift, compiled on first use)
 .github/workflows/validate.yml garden validate + contract check on push/PR
 .github/workflows/pages.yml    build web/ with Hugo to Pages on push to main
 .github/pull_request_template.md
 ```
 Requires on macOS: `ocr` with `--json` on PATH, and `swiftc` (both tools compile on first use).
+`map read` needs `ocr` and `rsvg-convert` (Homebrew librsvg).
 `plant links` needs the network (stdlib urllib).
 `garden validate` and the contract check need neither, so CI on Linux is unaffected.
 
 ## 6. Known gaps / ideas (not implemented)
-Bouquet planner (cut flowers by colour × bloom month) · `beds.toml` garden map with
-bed IDs referenced from sowings · seeds left (qty minus sowings), sow-by year · row spacing ·
-`rich` output · editing/deleting rows via the CLI · production batches on the site.
+Bouquet planner (cut flowers by colour × bloom month) · beds on the map (one Concepts layer per
+bed?) with bed IDs referenced from sowings · stamps linked to plants · smaller stamp pictures ·
+seeds left (qty minus sowings), sow-by year · row spacing · `rich` output ·
+editing/deleting rows via the CLI · production batches on the site.
 
 ## 7. How to answer (for AI sessions)
 Return: (1) new or changed functions in full, (2) the parser snippet for `build_parser()`,
@@ -146,6 +175,8 @@ garden validate  # check all data files (used by CI)
 garden contract [FILE] [--write]  # print/check the generated contract block
 garden pouch ingest IMAGES... [--pair-size PAIR_SIZE=2] [--layout LAYOUT] [--name NAME] [--slug SLUG] [--supplier SUPPLIER] [--source SOURCE] [--image IMAGE] [--crop CROP] [--no-image] [--overwrite FIELDS] [--dry-run] [--quiet]  # ingest front/back pouch images
 garden crop SLUG IMAGE [--crop CROP] [--dry-run]  # crop and archive a picture for a plant
+garden map export DRAWING [--dry-run]  # write data/media/map/garden.svg from a drawing, as data/map.toml says
+garden map read DRAWING [--layer LAYER=Names] [--dry-run]  # OCR a layer's handwriting into data/map-labels.csv
 ```
 
 ### Plant TOML keys (write order)
@@ -160,6 +191,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.12 (2026-12-09) — garden map: `garden map export` (layers left out, crop, stamps by hash, replacement pictures) and `map read` (handwritten labels OCR'd into `data/map-labels.csv`, written as text); the site shows the map.
 - v0.11 (2026-12-09) — the site is a Hugo project in `web/` reading `data/`; the marimo notebook is gone.
 - v0.10 (2026-12-07) — pouch layouts for Nelson Garden, Agronom, Weibulls and Blomsterlandet plant tags; `front_name` takes the pouch's lines; `icon_row`.
 - v0.9 (2026-12-07) — `sow_depth_cm`, `spacing_cm`, `germination_days` (one value or a range); `plant add --depth/--spacing/--germination`.
