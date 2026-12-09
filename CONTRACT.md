@@ -95,7 +95,7 @@ Numbered places, for sowings (`--where`), the journal and conversation; position
   bottom: 7 (≈2050,2315), 8 (≈2075,2185), 9 (≈2090,2060). No digits drawn yet.
 - `compost-1` … `compost-6`, clockwise, digits drawn: 1–3 the warm composts, circles in a row
   (≈3750–3870,3500–3550); 4–6 the cold ones, rectangles stacked down the fence (≈3950–3980,
-  3510–3620). (Warm = circles is read from the order CJ named them in.)
+  3510–3620).
 
 A stamp is a picture the drawing places many times (a plant icon); `<key>` is the first 8 hex
 digits of the SHA-256 of its bytes, so it survives re-exports. The export saves each stamp's own
