@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import copy
 import csv
 import datetime as dt
 import difflib
@@ -1449,6 +1450,9 @@ def cmd_crop(a: argparse.Namespace) -> None:
 MAP_CONFIG = "map.toml"                  # in data/
 MAP_SVG = "media/map/garden.svg"         # relative to data/, like plant pictures
 STAMPS_DIR = "media/map/stamps"
+VIEWS_DIR = "media/map/views"         # one SVG per view: the map turned and cropped to a frame
+VIEW_MIN = 100        # a frame's shorter side is at least this many drawing units (≈ 2 m)
+VIEW_JOIN = 80        # frame strokes whose ends come this close belong to the same frame
 MAP_LABELS = "map-labels.csv"            # in data/: handwriting read by `map read`, text hand-corrected
 LABEL_COLS = ["key", "layer", "x", "y", "angle", "size", "ocr", "text"]
 LABEL_GAP = 12        # strokes this close (drawing units; 12 ≈ 23 cm) belong to the same label
@@ -1760,15 +1764,21 @@ def frame(root: ET.Element, crop: list[float] | None) -> None:
     root.attrib.pop("height", None)
 
 
-def scale_bar(root: ET.Element, units_per_metre: float, metres: int = 10) -> None:
-    """A bar `metres` long in the lower right corner of the view, ticked at both ends and halfway."""
+def scale_bar(root: ET.Element, units_per_metre: float) -> None:
+    """A bar in the lower right corner of the view, 10, 5, 2 or 1 m long (the longest that takes up
+    at most 40 % of the width), ticked at both ends and halfway."""
     x0, y0, w, h = (float(v) for v in root.get("viewBox").split())
+    metres = next((m for m in (10, 5, 2) if m * units_per_metre <= 0.4 * w), 1)
     length = metres * units_per_metre
-    margin, tick, size = 0.03 * w, 0.01 * w, 0.015 * w
+    margin, tick, size = 0.03 * w, 0.01 * max(w, h), 0.015 * max(w, h)
     right, base = x0 + w - margin, y0 + h - margin
     left = right - length
     style = {"stroke": "#000", "stroke-width": f"{size / 5:g}", "stroke-linecap": "square", "fill": "none"}
     g = ET.SubElement(root, SVG + "g", {"id": "scale-bar"})
+    pad = size / 2   # a pale backing, so the bar reads over what is drawn beneath it
+    ET.SubElement(g, SVG + "rect", {"x": f"{left - pad:g}", "y": f"{base - tick - size * 1.4 - pad:g}",
+                                    "width": f"{length + 2 * pad:g}", "height": f"{tick + size * 1.4 + 2 * pad:g}",
+                                    "fill": "#fff", "fill-opacity": "0.8"})
     d = f"M {left:g} {base:g} H {right:g}" + "".join(
         f" M {x:g} {base - tick:g} V {base:g}" for x in (left, left + length / 2, right))
     ET.SubElement(g, SVG + "path", {"d": d, **style})
@@ -1778,33 +1788,158 @@ def scale_bar(root: ET.Element, units_per_metre: float, metres: int = 10) -> Non
     label.text = f"{metres} m"
 
 
+# A view is the map turned and cropped to a frame: a rectangle drawn with straight strokes in
+# the frames layer (map.toml's frames_layer). Inside a view every coordinate is still the whole
+# map's; the view only adds one rotation and a viewBox.
+def _straight(el: ET.Element) -> bool:
+    return el.tag == SVG + "path" and " Q " not in el.get("d", "") and 2 <= len(_points(el)) <= 5
+
+
+def find_frames(root: ET.Element, layer_name: str | None) -> dict[str, dict]:
+    """Frames drawn in the layer, keyed by a hash of their stroke ids: centre, level size, angle."""
+    layer = next((g for g in root if g.get("id") == layer_name), None)
+    groups: list[list[ET.Element]] = []
+    for el in [e for e in layer if _straight(e)] if layer is not None else []:
+        near = [g for g in groups if any(math.dist(p, q) < VIEW_JOIN for p in _points(el)
+                                         for e in g for q in _points(e))]
+        for g in near:
+            groups.remove(g)
+        groups.append([e for g in near for e in g] + [el])
+    frames = {label_key(g): _frame_shape(g) for g in groups}
+    return {k: f for k, f in frames.items() if min(f["width"], f["height"]) >= VIEW_MIN}
+
+
+def _frame_shape(strokes: list[ET.Element]) -> dict:
+    """Turn by the smallest angle (at most 45°) that makes the longest side level."""
+    pts = [p for e in strokes for p in _points(e)]
+    a, b = max(((p, q) for e in strokes for p, q in zip(_points(e), _points(e)[1:])), key=lambda pq: math.dist(*pq))
+    angle = (math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) + 45) % 90 - 45
+    centre = (sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts))
+    x0, y0, x1, y1 = _box(_turned(pts, angle, centre))
+    return {"centre": centre, "angle": angle, "box": (x0, y0, x1 - x0, y1 - y0),
+            "width": x1 - x0, "height": y1 - y0}
+
+
+def _extent(el: ET.Element) -> tuple[float, float, float, float] | None:
+    """Box of a layer's child in drawing units: stroke points, a text's anchor, or a placed picture."""
+    if _points(el):
+        return _box(_points(el))
+    if el.get("x") and el.tag == SVG + "text":
+        x, y = float(el.get("x")), float(el.get("y"))
+        return x, y, x, y
+    m = re.fullmatch(r"matrix\(([^)]*)\)", el.get("transform", ""))
+    inner = next(iter(el), None)
+    if m and inner is not None:
+        a, b, c, d, e, f = (float(v) for v in m.group(1).replace(",", " ").split())
+        w, h = float(inner.get("width", 0)), float(inner.get("height", 0))
+        corners = [(a * x + c * y + e, b * x + d * y + f) for x, y in ((0, 0), (w, 0), (0, h), (w, h))]
+        return _box(corners)
+    return None
+
+
+def view_svg(root: ET.Element, shape: dict, angle: float, units_per_metre: float | None) -> ET.Element:
+    """A copy of the map turned by -angle around the frame's centre and cropped to it; labels kept
+    level; what lies outside the frame is left out."""
+    view = copy.deepcopy(root)
+    cx, cy = shape["centre"]
+    box = _box(_corners(shape))   # the frame's extent in drawing units
+    for layer in [g for g in view if g.tag == SVG + "g"]:
+        for el in list(layer):
+            ext = _extent(el)
+            if ext and (ext[2] < box[0] or ext[0] > box[2] or ext[3] < box[1] or ext[1] > box[3]):
+                layer.remove(el)
+            elif el.tag == SVG + "text":
+                el.set("transform", f"rotate({angle:.2f} {el.get('x')} {el.get('y')})")
+    turn = ET.Element(SVG + "g", {"transform": f"rotate({-angle:.2f} {cx:.1f} {cy:.1f})"})
+    for el in [e for e in view if e.tag == SVG + "g"]:
+        view.remove(el)
+        turn.append(el)
+    view.append(turn)
+    prune_defs(view)
+    frame(view, _level_box(shape, angle))
+    if units_per_metre:
+        scale_bar(view, units_per_metre)
+    return view
+
+
+def _level_box(shape: dict, angle: float) -> list[float]:
+    """The box around the frame once turned by -angle (its own box, for its own angle)."""
+    x0, y0, x1, y1 = _box(_turned(_corners(shape), angle, shape["centre"]))
+    return [x0, y0, x1 - x0, y1 - y0]
+
+
+def _corners(shape: dict) -> list[tuple[float, float]]:
+    """The frame's corners in drawing units."""
+    x, y, w, h = shape["box"]
+    level = [(x, y), (x + w, y), (x, y + h), (x + w, y + h)]
+    return _turned(level, -shape["angle"], shape["centre"])
+
+
+def make_views(root: ET.Element, config: dict, frames: dict[str, dict]) -> tuple[dict[str, ET.Element], list[str]]:
+    """One view per [views.<name>] whose frame was found; the keys of frames no view names yet."""
+    views, named = {}, set()
+    for name, rec in config.get("views", {}).items():
+        shape = frames.get(rec.get("frame"))
+        named.add(rec.get("frame"))
+        if shape is None:
+            print(f"view {name}: frame {rec.get('frame')!r} not found in {config.get('frames_layer')}",
+                  file=sys.stderr)
+            continue
+        views[name] = view_svg(root, shape, float(rec.get("angle", shape["angle"])), config.get("units_per_metre"))
+    return views, [k for k in frames if k not in named]
+
+
 def cmd_map_export(a: argparse.Namespace) -> None:
     """Write the garden map from a drawing (Concepts SVG export), without its background."""
     config = load_map_config()
     tree = ET.parse(a.drawing)
     root = tree.getroot()
+    frames = find_frames(root, config.get("frames_layer"))
     layers = drop_layers(root, config.get("drop_layers", []))
     pruned = prune_defs(root)
     stamps = swap_stamps(root, config.get("stamps", {}), write=not a.dry_run)
     labelled = write_labels(root, load_labels(), config.get("label_sizes", {}))
+    views, unnamed = make_views(root, config, frames)
     frame(root, config.get("crop"))
     if config.get("units_per_metre"):
         scale_bar(root, config["units_per_metre"])
+    _export_report(layers, stamps, config.get("views", {}), frames)
+    if a.dry_run:
+        print(f"\n(dry run) {pruned} unused definitions dropped, {labelled} labels as text or hidden; nothing written")
+        return
+    out = _write_svg(tree.getroot(), MAP_SVG)
+    for name, view in views.items():
+        _write_svg(view, f"{VIEWS_DIR}/{name}.svg")
+    new = [r for r in stamps if r["new"]]
+    _append_tables([f"[stamps.{r['stamp']}]   # placed {r['uses']}×" for r in new]
+                   + [f'[views.{k}]   # rename the table to name the view\nframe = "{k}"' for k in unnamed])
+    print(f"\nwrote data/{MAP_SVG} ({out.stat().st_size // 1024} kB) and {len(views)} views; "
+          f"{labelled} labels as text or hidden; {len(new)} new stamps, {len(unnamed)} new views in {MAP_CONFIG}")
+
+
+def _export_report(layers, stamps, views: dict, frames: dict) -> None:
     table([{"layer": n, "elements": k, "kept": "no" if d else "yes"} for n, k, d in layers],
           ["layer", "elements", "kept"])
     print()
     table(sorted(stamps, key=lambda r: -r["uses"]), ["stamp", "uses", "name", "picture"])
-    if a.dry_run:
-        print(f"\n(dry run) {pruned} unused definitions dropped, {labelled} labels as text or hidden; nothing written")
-        return
-    out = DATA / MAP_SVG
+    print()
+    name = {rec.get("frame"): n for n, rec in views.items()}
+    table([{"view": name.get(k, "(new)"), "frame": k, "angle": f"{f['angle']:.1f}",
+            "size": f"{f['width']:.0f} × {f['height']:.0f}"} for k, f in frames.items()],
+          ["view", "frame", "angle", "size"])
+
+
+def _write_svg(root: ET.Element, rel: str) -> Path:
+    out = DATA / rel
     out.parent.mkdir(parents=True, exist_ok=True)
-    tree.write(out, encoding="utf-8", xml_declaration=True)
-    new = [r for r in stamps if r["new"]]
-    if new:
+    ET.ElementTree(root).write(out, encoding="utf-8", xml_declaration=True)
+    return out
+
+
+def _append_tables(tables: list[str]) -> None:
+    if tables:
         with (DATA / MAP_CONFIG).open("a", encoding="utf-8") as f:
-            f.writelines(f"\n[stamps.{r['stamp']}]   # placed {r['uses']}×\n" for r in new)
-    print(f"\nwrote data/{MAP_SVG} ({out.stat().st_size // 1024} kB); {labelled} labels as text or hidden; {len(new)} new stamps in {MAP_CONFIG}")
+            f.writelines(f"\n{t}\n" for t in tables)
 
 
 def check_map() -> list[str]:

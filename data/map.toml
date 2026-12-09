@@ -7,6 +7,11 @@
 # names in handwriting) is kept: map-labels.csv says which labels become text.
 drop_layers = ["New_Layer_32", "New_Layer_33"]
 
+# Views: frames (rectangles of straight strokes) drawn in this layer become views, the map turned
+# and cropped to each, in media/map/views/<name>.svg. The export adds a [views.<key>] table for
+# each new frame; rename the table to name the view, and set angle = ... to turn it otherwise.
+frames_layer = "New_Layer_33"
+
 # Scale: a line marked "10 m" in New_Layer_33 is 530 units long, tick to tick, so
 # 1 unit ≈ 1.9 cm. The export draws a 10 m scale bar from this; leave it out for none.
 units_per_metre = 53
@@ -59,3 +64,12 @@ hidden = 0
 [stamps.a00a8fed]   # placed 31×
 
 [stamps.b62deaf1]   # placed 1×
+
+[views.north]   # the house and the north border
+frame = "80ec51cf"
+
+[views.lawn-beds]   # bed-7 to bed-9 on the lawn
+frame = "140139a7"
+
+[views.main-bed]   # the main plant bed, bed-1 to bed-6, the composts
+frame = "1e3bc82a"

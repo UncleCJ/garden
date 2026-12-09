@@ -1,4 +1,4 @@
-# garden — contract v0.14
+# garden — contract v0.15
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -67,8 +67,17 @@ repo. `garden map export DRAWING.svg` writes `media/map/garden.svg` from it, as 
 | crop | list[number] | `[x, y, width, height]` in the drawing's units; omitted = the whole drawing |
 | units_per_metre | number | drawing units per metre; the export draws a 10 m scale bar in the lower right corner |
 | label_sizes.`<name>` | number | a named text size for labels, in drawing units: `default` (28) for names on the map, `small` (9) for tight spots, `hidden` (0) |
+| frames_layer | str | layer whose frames (rectangles of straight strokes) become views |
+| views.`<name>`.frame | str | key of the frame the view shows: first 8 hex of the SHA-256 of its stroke ids |
+| views.`<name>`.angle | number | degrees to turn the view by; default: the frame's own, the smallest turn (≤ 45°) that sets its sides level |
 | stamps.`<key>`.name | str | what the stamp stands for |
 | stamps.`<key>`.image | str | path relative to data/ of a picture shown in the stamp's place; file must exist |
+
+Views: `map export` finds frames in `frames_layer` (straight strokes whose ends meet within 80
+units, sides at least 100) and writes `media/map/views/<name>.svg` for each named view: the map
+turned around the frame's centre and cropped to it, labels kept level, what lies wholly outside
+left out, with its own scale bar (10, 5, 2 or 1 m). Inside a view every coordinate is still the
+whole map's. A new frame gets a `[views.<key>]` table; rename the table to name the view.
 
 Scale: lengths in the drawing, `crop` and `map-labels.csv` are in the drawing's own units.
 53 units ≈ 1 m (1 unit ≈ 1.9 cm), measured on a line marked "10 m" in the notes layer
@@ -167,7 +176,7 @@ data/media/plants/<slug>.jpg   plant pictures (always JPEG)
 web/                           Hugo site -> GitHub Pages: Nu (by month), Kalender, Plantor, a page per plant, Karta
 data/map.toml                  map export settings and stamp names
 data/map-labels.csv            handwritten labels: OCR reading and corrected text
-data/media/map/                garden.svg (derived map) and stamps/<key>.png
+data/media/map/                garden.svg (derived map), views/<name>.svg and stamps/<key>.png
 tools/pouch-image              picture tool: upright, crop, trim to picture, JPEG; brightness at points (Swift, compiled on first use)
 .github/workflows/validate.yml garden validate + contract check on push/PR
 .github/workflows/pages.yml    build web/ with Hugo to Pages on push to main
@@ -223,6 +232,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.15 (2026-12-09) — map views: frames drawn in `frames_layer`, `[views.<name>]`, `media/map/views/`; the scale bar fits its view.
 - v0.14 (2026-12-09) — a label of size 0 (`hidden`) is not shown; numbered places `bed-1`…`bed-9`, `compost-1`…`compost-6`.
 - v0.13 (2026-12-09) — `[label_sizes]` in map.toml; `map-labels.csv` size is a named size; Names back on the map.
 - v0.12 (2026-12-09) — garden map: `garden map export` (layers left out, crop, stamps by hash, replacement pictures) and `map read` (handwritten labels OCR'd into `data/map-labels.csv`, written as text); the site shows the map.
