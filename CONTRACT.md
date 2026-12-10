@@ -1,4 +1,4 @@
-# garden — contract v0.15
+# garden — contract v0.16
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -140,10 +140,8 @@ leaves a label with empty text as handwriting: empty it until the reading is che
 - `title_line(page: OcrPage) -> str | None` — tallest name-like text; usually the plant name.
 - `parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict` — no side effects; plant fields from OCR text (front first). Months from labels ("Såtid: feb-mars", "Mognadstid: Juli"), else from Roman numerals where the layout has them ("III-IV"); Såtid is the sowing month, indoors when the text says "Förkultiveras" or the months include planting out. Depth, spacing and germination from labels, else from Impecta's icon row in text order; germination also from text ("gror på 17-20 dagar"). Notes and growing from the first (Swedish) text: growing from "Odling:" or "Direktsådd:", even mid-line; without either, the first paragraph is the notes.
 - `plant_image_path(slug: str) -> str` — `media/plants/<slug>.jpg`, relative to data/.
-- `archive_plant_image(src: Path, slug: str, crop: str | None = None, snap: bool = False) -> str | None (None when snapping finds no picture).` — runs tools/pouch-image; writes JPEG, returns `plant_image_path(slug)`.
-- `resolve_crop(spec: str | None, page: OcrPage | None) -> tuple[str | None, bool]` — `--crop` value (auto/none/X,Y,W,H) to box and snap.
+- `archive_plant_image(src: Path, slug: str) -> str` — runs tools/pouch-image; writes the whole photo (the front, or `--image`) upright as JPEG, returns `plant_image_path(slug)`.
 - `pick_front(group: list[Path], pages: dict[Path, OcrPage]) -> Path` — the photo with the fewest lines of text.
-- `picture_box(page: OcrPage, min_gap: float = 0.2, margin: float = 0.05) -> str | None` — tallest text-free band as X,Y,W,H, or None.
 - `pick_layout(lines: list[str]) -> str` — the layout whose supplier the text names, else "generic". Layouts (`LAYOUT_PROFILES`): impecta, nelson (Nelson Garden), agronom, weibulls, blomsterlandet (plant tags).
 - `front_name(page: OcrPage, layout: str, lines: list[str] | None = None) -> tuple[str | None, str | None]` — (name, article number) by the layout's name rule; `lines` is all the pouch's text, front first.
 - `icon_row(page: OcrPage, order: tuple[str, ...]) -> tuple[dict, set[str]]` — (fields, OCR texts used) from a back's icon row, values read left to right and named by the layout's order; nothing unless the count matches.
@@ -177,7 +175,7 @@ web/                           Hugo site -> GitHub Pages: Nu (by month), Kalende
 data/map.toml                  map export settings and stamp names
 data/map-labels.csv            handwritten labels: OCR reading and corrected text
 data/media/map/                garden.svg (derived map), views/<name>.svg and stamps/<key>.png
-tools/pouch-image              picture tool: upright, crop, trim to picture, JPEG; brightness at points (Swift, compiled on first use)
+tools/pouch-image              picture tool: upright JPEG; brightness at points (Swift, compiled on first use)
 .github/workflows/validate.yml garden validate + contract check on push/PR
 .github/workflows/pages.yml    build web/ with Hugo to Pages on push to main
 .github/pull_request_template.md
@@ -214,8 +212,7 @@ garden batch add KIND PRODUCT --quantity QUANTITY [--unit UNIT=l] [--ingredients
 garden batch list [--kind KIND]  # list batches
 garden validate  # check all data files (used by CI)
 garden contract [FILE] [--write]  # print/check the generated contract block
-garden pouch ingest IMAGES... [--pair-size PAIR_SIZE=2] [--layout LAYOUT] [--name NAME] [--slug SLUG] [--supplier SUPPLIER] [--source SOURCE] [--image IMAGE] [--crop CROP] [--no-image] [--overwrite FIELDS] [--dry-run] [--quiet]  # ingest front/back pouch images
-garden crop SLUG IMAGE [--crop CROP] [--dry-run]  # crop and archive a picture for a plant
+garden pouch ingest IMAGES... [--pair-size PAIR_SIZE=2] [--layout LAYOUT] [--name NAME] [--slug SLUG] [--supplier SUPPLIER] [--source SOURCE] [--image IMAGE] [--no-image] [--overwrite FIELDS] [--dry-run] [--quiet]  # ingest front/back pouch images
 garden map export DRAWING [--dry-run]  # write data/media/map/garden.svg from a drawing, as data/map.toml says
 garden map read DRAWING [--layer LAYER=Names] [--dry-run]  # OCR a layer's handwriting into data/map-labels.csv
 ```
@@ -232,6 +229,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.16 (2026-12-10) — no picture cropping: the plant picture is the whole front photo; `garden crop`, `--crop`, `picture_box`, `resolve_crop` and `pouch-image --box/--snap` are gone.
 - v0.15 (2026-12-09) — map views: frames drawn in `frames_layer`, `[views.<name>]`, `media/map/views/`; the scale bar fits its view.
 - v0.14 (2026-12-09) — a label of size 0 (`hidden`) is not shown; numbered places `bed-1`…`bed-9`, `compost-1`…`compost-6`.
 - v0.13 (2026-12-09) — `[label_sizes]` in map.toml; `map-labels.csv` size is a named size; Names back on the map.

@@ -30,8 +30,8 @@ git push                       # CI checks it; dashboard updates
 garden pouch ingest data/scans/2026-12-07/IMG_61??.jpg --dry-run   # photos in order: front, back, front, back ...
 ```
 Keep the original photos in `data/scans/`, one folder per day taken (e.g. `data/scans/2026-12-07/`).
-The folder is git-ignored: the photos show the suppliers' artwork, so only the cropped picture
-is committed, in `data/media/plants/`. They are kept so pouches can be ingested again when the
+The folder is git-ignored: the photos show the suppliers' artwork, so only the plant picture
+(the front photo) is committed, in `data/media/plants/`. They are kept so pouches can be ingested again when the
 parser improves. They are in CJ's main checkout only.
 
 ## Garden map

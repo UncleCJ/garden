@@ -414,31 +414,6 @@ def front_name(page: OcrPage, layout: str, lines: list[str] | None = None) -> tu
     return (_clean_name(name) if name else None), article
 
 
-def picture_box(page: OcrPage, min_gap: float = 0.2, margin: float = 0.05) -> str | None:
-    """X,Y,W,H (0-1 of the upright photo) of the tallest text-free band between lines of text.
-
-    Pouch pictures carry little text, so that band, as wide as the text plus `margin`,
-    is usually the picture. Narrow text (badges on the picture) is ignored.
-    None if no band is at least `min_gap` of the photo's height.
-    """
-    lines = [ln for ln in page.lines if ln.box[2] >= 0.1]
-    if len(lines) < 2:
-        return None
-    spans = sorted((ln.box[1], ln.box[1] + ln.box[3]) for ln in lines)
-    gap, top, bottom = 0.0, 0.0, 0.0
-    reach = spans[0][1]
-    for t, b in spans[1:]:
-        if t - reach > gap:
-            gap, top, bottom = t - reach, reach, t
-        reach = max(reach, b)
-    if gap < min_gap:
-        return None
-    left = max(0.0, min(ln.box[0] for ln in lines) - margin)
-    right = min(1.0, max(ln.box[0] + ln.box[2] for ln in lines) + margin)
-    y, h = top + 0.01, bottom - top - 0.02
-    return f"{left:.4f},{y:.4f},{right - left:.4f},{h:.4f}"
-
-
 def _label_pairs(lines: list[str]) -> list[tuple[str, str, list[int]]]:
     """(folded label, value, line indices) for each label on the pouch.
 
@@ -753,28 +728,18 @@ def plant_image_path(slug: str) -> str:
     return f"{MEDIA_DIR_NAME}/{slug}.jpg"
 
 
-def archive_plant_image(src: Path, slug: str, crop: str | None = None, snap: bool = False) -> str | None:
-    """Write the picture as an upright JPEG to DATA/plant_image_path(slug) and return that path.
-
-    crop: X,Y,W,H (0-1 fractions or whole pixels) of the upright photo; None keeps the whole photo.
-    snap: after cropping, trim to the picture's edges; returns None if there is no picture.
-    """
+def archive_plant_image(src: Path, slug: str) -> str:
+    """Write the whole photo as an upright JPEG to DATA/plant_image_path(slug) and return that path."""
     if not src.exists():
         sys.exit(f"image not found: {src}")
     rel = plant_image_path(slug)
     dest = DATA / rel
     dest.parent.mkdir(parents=True, exist_ok=True)
     cmd = [str(POUCH_IMAGE), str(src), str(dest)]
-    if crop:
-        cmd += ["--box", crop]
-    if snap:
-        cmd.append("--snap")
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True)
     except FileNotFoundError:
         sys.exit(f"{POUCH_IMAGE} not found or not executable")
-    if proc.returncode == 3:
-        return None
     if proc.returncode:
         sys.exit(proc.stderr.strip() or f"pouch-image failed ({proc.returncode})")
     if proc.stderr.strip():
@@ -792,20 +757,6 @@ def sample_brightness(path: Path, points: list[tuple[float, float]]) -> list[flo
     if proc.returncode:
         sys.exit(proc.stderr.strip() or f"pouch-image failed ({proc.returncode})")
     return [float(v) for v in proc.stdout.split()]
-
-
-def resolve_crop(spec: str | None, page: OcrPage | None) -> tuple[str | None, bool]:
-    """A --crop value -> (box for pouch-image, or None for the whole photo; whether to snap).
-
-    auto (default): the text-free band from OCR, snapped to the picture. none: whole photo.
-    Anything else is a manual X,Y,W,H box, used as given.
-    """
-    if spec == "none":
-        return None, False
-    if spec in (None, "auto"):
-        box = picture_box(page) if page else None
-        return box, box is not None
-    return spec, False
 
 
 # ---------- pouch: month grid ------------------------------------------------
@@ -1372,8 +1323,6 @@ def cmd_pouch_ingest(a: argparse.Namespace) -> None:
         sys.exit("--pair-size must be >= 1")
     groups = [image_paths[i:i + a.pair_size] for i in range(0, len(image_paths), a.pair_size)]
     used = [f"--{f}" for f in _SINGLE_POUCH_FLAGS if getattr(a, f)]
-    if a.crop not in (None, "auto", "none"):
-        used.append("--crop X,Y,W,H")
     if used and len(groups) > 1:
         sys.exit(f"{', '.join(used)}: only for a single pouch (got {len(groups)})")
     extra = [Path(a.image)] if a.image else []
@@ -1381,7 +1330,7 @@ def cmd_pouch_ingest(a: argparse.Namespace) -> None:
         if not p.exists():
             sys.exit(f"image not found: {p}")
 
-    pages = run_ocr(image_paths + extra, quiet=a.quiet)
+    pages = run_ocr(image_paths, quiet=a.quiet)
     existing = load_plants()
     rows = []
     for idx, group in enumerate(groups, start=1):
@@ -1401,17 +1350,8 @@ def cmd_pouch_ingest(a: argparse.Namespace) -> None:
             checks.append("kept credited picture")
         elif not a.no_image:
             src = Path(a.image) if a.image else front
-            crop, snap = resolve_crop(a.crop, pages[src])
-            if crop is None and a.crop != "none":
-                checks.append("whole photo")
-            if a.dry_run:
-                record["image"] = plant_image_path(slug)
-            else:
-                rel = archive_plant_image(src, slug, crop=crop, snap=snap)
-                if rel:
-                    record["image"] = rel
-                else:
-                    checks.append("no picture")
+            record["image"] = (plant_image_path(slug) if a.dry_run
+                               else archive_plant_image(src, slug))
         if not a.dry_run:
             PLANTS.mkdir(parents=True, exist_ok=True)
             write_toml(PLANTS / f"{slug}.toml", record)
@@ -1422,28 +1362,6 @@ def cmd_pouch_ingest(a: argparse.Namespace) -> None:
     table(rows, ["slug", "name", "image", "check"])
     if a.dry_run:
         print("dry run: nothing written", file=sys.stderr)
-
-
-def cmd_crop(a: argparse.Namespace) -> None:
-    """Crop and archive a picture for an existing plant (default: found from OCR, snapped)."""
-    need_plant(a.slug)
-    src = Path(a.image)
-    if not src.exists():
-        sys.exit(f"image not found: {src}")
-    page = run_ocr([src], quiet=True)[src] if a.crop in (None, "auto") else None
-    crop, snap = resolve_crop(a.crop, page)
-    if crop is None and a.crop != "none":
-        print("no text-free band found; using the whole photo", file=sys.stderr)
-    if a.dry_run:
-        rel = plant_image_path(a.slug)
-    else:
-        rel = archive_plant_image(src, a.slug, crop=crop, snap=snap)
-        if rel is None:
-            sys.exit(f"{a.slug}: no picture found in {src}; try --crop none or --crop X,Y,W,H")
-        record = load_plants()[a.slug]
-        record["image"] = rel
-        write_toml(PLANTS / f"{a.slug}.toml", record)
-    print(f"{a.slug}: image -> {rel}" + (f" (box {crop})" if crop else "") + (" (dry run)" if a.dry_run else ""))
 
 
 # ---------- garden map -------------------------------------------------------
@@ -1961,11 +1879,6 @@ def check_map() -> list[str]:
 
 
 # ---------- argument parsing -------------------------------------------------
-def _add_picture_args(p: argparse.ArgumentParser) -> None:
-    """--crop, shared by `pouch ingest` and `crop`."""
-    p.add_argument("--crop", help="picture: auto (default; found from OCR text positions and trimmed to "
-                                  "its edges), none (whole photo), or X,Y,W,H (0-1 fractions or whole pixels)")
-
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="garden", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -2067,7 +1980,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_pouch_ing.add_argument("--supplier", help="override supplier")
     p_pouch_ing.add_argument("--source", help="source note (e.g. 'pouch batch 2026-12')")
     p_pouch_ing.add_argument("--image", help="image to archive instead of the front (single pouch)")
-    _add_picture_args(p_pouch_ing)
     p_pouch_ing.add_argument("--no-image", action="store_true", help="skip archiving picture")
     p_pouch_ing.add_argument("--overwrite", nargs="?", const="all", metavar="FIELDS",
                              help="replace existing fields of an existing plant: all, or e.g. latin,notes")
@@ -2075,12 +1987,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_pouch_ing.add_argument("--quiet", action="store_true", help="suppress progress output on stderr")
     p_pouch_ing.set_defaults(func=cmd_pouch_ingest)
 
-    p_crop = sub.add_parser("crop", help="crop and archive a picture for a plant")
-    p_crop.add_argument("slug", help="existing plant slug")
-    p_crop.add_argument("image", help="source image path")
-    _add_picture_args(p_crop)
-    p_crop.add_argument("--dry-run", action="store_true", help="preview without writing files")
-    p_crop.set_defaults(func=cmd_crop)
 
     p_map = sub.add_parser("map", help="the garden map, drawn elsewhere")
     p_map_sub = p_map.add_subparsers(required=True, metavar="action")
