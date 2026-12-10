@@ -1,0 +1,15 @@
+name = "Sommarslöja - Rosea"
+latin = "Gypsophila elegans"
+supplier = "Impecta"
+article = "84001"
+sow_indoor = [4, 5, 6]
+harvest = [6, 7, 8]
+height_cm = 60
+sow_depth_cm = [0.3]
+spacing_cm = [10]
+germination_days = [10, 20]
+notes = "Graciösa småblommor i ljusrosa till vitt, i luftiga skyar över bladverket. Sirligt, vävande växtsätt, otroligt vacker i samplanteringar och buketter. Lättodlad och rikblommande hela sommaren."
+qty = 1500
+growing = "Förkultiveras inomhus i såjord.april-maj. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Placeras Ijust och svalt efter groning. Utplanteras efter avhärdning när frostrisken är över. Kan även sås direkt på friland när jorden är uppvärmd. Gallra efterhand för extra täta och buskiga plantor."
+image = "media/plants/sommarsloja-rosea.jpg"
+ocr_text = ["Förkultivering", "Direktsadd", "impecta", "FRO", "HANDH", "Impecta Fröhandel - den naturliga frökällan", "Batch:", "HZ08", "Sista förs. 9/2027", "'Rosea", "Ettårig", "Växtläge", "Mer information", "Lägsta garanterad grobarhet: 70 %", "EU-kyalitet", "FSC", "MIX", "Papon I Sur Fortstry", "FSC* C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "7", "332756 840016"]

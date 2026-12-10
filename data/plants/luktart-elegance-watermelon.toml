@@ -1,0 +1,17 @@
+name = "Luktärt - Elegance Watermelon"
+latin = "Lathyrus odoratus"
+kind = "vegetable"
+supplier = "Impecta"
+article = "84794"
+sow_indoor = [4, 5]
+harvest = [6, 7, 8, 9]
+sun = "full"
+height_cm = 150
+sow_depth_cm = [2]
+spacing_cm = [10]
+germination_days = [10, 30]
+notes = "Stora, laxrosa, latt vitmarmorerade blommor med utsökt väldoft. Länga, extra stadiga stjälkar, utsökt till snitt. Odlas mot spaljé eller liknande."
+qty = 20
+growing = "Forkultiveras inomhus i sajord. Placeras i 18-20 grader, ljust och svalt efter groning. Hantera varsamt vid omskolning. Utplanteras efter avhärdning när frostrisken är över. Toppas vid 7-10 cm för mer grenade plantor. Kan även sås direkt på friland när jorden blivit uppvärmd. Odlas i spaljé eller liknande. Rensa efterhand för längre blomning."
+image = "media/plants/luktart-elegance-watermelon.jpg"
+ocr_text = ["B", "DIREITSAC", "PPULTVER", "impecta", "FRO", "HANDEL", "Impecta Fröhandel - den naturliga frökällan", "Batch: HZ04", "Sista förs. 9/2028", "Ettårig", "Radavstånd: 20 cm", "Lägsta garanterad gröbarhet: 70 %", "EU-kvalitet", "332756 847947>", "Impecta Fröhandel SE-643 98 JULITA", "www.impecta.se tel. 0150-923 31"]

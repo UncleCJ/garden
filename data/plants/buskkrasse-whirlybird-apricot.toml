@@ -1,0 +1,15 @@
+name = "Buskkrasse - Whirlybird Apricot"
+latin = "Tropaeolum majus"
+supplier = "Impecta"
+article = "88080"
+sow_indoor = [4, 5, 6, 10, 11, 12]
+harvest = [6, 7, 8, 9, 10, 11, 12]
+height_cm = 40
+sow_depth_cm = [2]
+spacing_cm = [20]
+germination_days = [5, 15]
+notes = "Indiankrasse. Mängder av blommor i varma, jusa nyanser av aprikos, persıkoroşa och apelsingult. Friskt, klargrönt bladverk. Mycket vädertålig och rikblömmande för kanter, lädor och krukor. Blommor och blad är ätliga och kan användas i sallader, som dekoration m.m."
+qty = 20
+growing = "Förkultiveras inomhus i såjord i april. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Utplanteras efter avhärdning när frostrisken är över. Kan även sås direkt på friland i maj-juni. Rensa regelbundet för längre och rikligare blomning."
+image = "media/plants/buskkrasse-whirlybird-apricot.jpg"
+ocr_text = ["B", "Förkultivering", "Direktsadd", "impecta", "FRÖ", "HANDEL", "Impecta Fröhandel ~ den naturliga frökällan", "Batch: TE01", "Sista förs. 9/2027", "Ettårig", "Văxtlãge", "Mer information", "Lägsta garanterad grobarhet: 70%", "EU-kyalitet", "T", "| 8| 9|10|11/12", "FSC", "PerLSopn", "FSC® C047278", "Impecta Fröhandel SE-643 08 JULITA", "impecta se tel. 0150-923 31", "332756 88080"]

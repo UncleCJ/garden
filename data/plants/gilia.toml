@@ -1,0 +1,15 @@
+name = "Gilia"
+latin = "Gilia leptantha"
+supplier = "Impecta"
+article = "83752"
+sow_outdoor = [4, 5, 6]
+harvest = [6, 7, 8, 9]
+height_cm = 40
+sow_depth_cm = [0.5]
+spacing_cm = [20]
+germination_days = [5, 15]
+notes = "Bedărande, lavendelblå stjärnblommor samlade i täta, runda blomställningar på raka stjälkar. Fylligt växtsätt med finflikigt bladverk. Fin i rabatt, kruka eller till snitt. Bra dragväxt för pollinatörer."
+qty = 1000
+growing = "Sås direkt på friland så snart jorden blivit uppvärmd. Vattna jorden före sådd och hall fuktigt under grotiden. Gallra för kraftigare plantor."
+image = "media/plants/gilia.jpg"
+ocr_text = ["Direktsädd", "impecta", "HANDEL", "SAT FOR 8I4", "mpecta Fröhandel - den naturliga frökällan", "Batch: FG08", "Sista förs. 9/2028", "Ettårig", "Vaxtläge", "Mer information", "Lägsta garanterad grobarhet: 65%", "EU-kyalitet", "9 10|11/12", "®", "FSC", "MIX", "Paper | Supporung", "FSC® C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "7", "332756 8375"]
