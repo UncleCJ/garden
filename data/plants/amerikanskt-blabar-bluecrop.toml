@@ -5,6 +5,5 @@ supplier = "Blomsterlandet"
 harvest = [7, 8]
 sun = "partial"
 height_cm = 100
-notes = "Dekorativ buske som ger stora (15-16 mm), lätt syrliga blåbär i klasar. Föredrar vindskyddade lägen."
+notes = "Dekorativ buske som ger stora (15-16 mm), lätt syrliga blåbär i klasar. Föredrar vindskyddade lägen. Zon: 1-3"
 image = "media/plants/amerikanskt-blabar-bluecrop.jpg"
-ocr_text = ["Blomster", "andet", "GGN:4059883729689", "GGN", "GGN.ORG", "330023 254566", "Sorteras i plast", "atervinning", "Zon: 1-3", "Fruktfärg: Blå", "Jordprodukter: Blåbärsjord", "www.blomsterlandet.se", "2 Liter", "Plant Passport", "A Vaccinium", "B NL-740001388", "C 5825AX56", "D NL", "ELBURG ©) SMIT", "B9P-153619-12-3501", "153619"]
