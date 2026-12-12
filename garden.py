@@ -1368,6 +1368,7 @@ def cmd_pouch_ingest(a: argparse.Namespace) -> None:
 MAP_CONFIG = "map.toml"                  # in data/
 MAP_SVG = "media/map/garden.svg"         # relative to data/, like plant pictures
 STAMPS_DIR = "media/map/stamps"
+STAMP_PX = 256        # stamp pictures are shrunk to at most this many pixels a side
 VIEWS_DIR = "media/map/views"         # one SVG per view: the map turned and cropped to a frame
 VIEW_MIN = 100        # a frame's shorter side is at least this many drawing units (≈ 2 m)
 VIEW_JOIN = 80        # frame strokes whose ends come this close belong to the same frame
@@ -1387,6 +1388,15 @@ for _prefix, _uri in (("", SVG[1:-1]), ("xlink", HREFS[0][1:-5]),
     ET.register_namespace(_prefix, _uri)
 
 
+INKSCAPE_LABEL = "{http://www.inkscape.org/namespaces/inkscape}label"
+
+
+def layer_name(g: ET.Element) -> str:
+    """A layer's name: Inkscape's label if it has one (its id is then "layer1"), else the id,
+    which Concepts sets to the layer name."""
+    return g.get(INKSCAPE_LABEL) or g.get("id", "")
+
+
 def load_map_config() -> dict:
     path = DATA / MAP_CONFIG
     if not path.exists():
@@ -1398,7 +1408,7 @@ def drop_layers(root: ET.Element, names: list[str]) -> list[tuple[str, int, bool
     """Remove the named top-level layers; return (layer, elements, dropped) for every layer."""
     layers = []
     for g in [c for c in root if c.tag == SVG + "g"]:
-        name = g.get("id", "")
+        name = layer_name(g)
         layers.append((name, sum(1 for _ in g.iter()), name in names))
         if name in names:
             root.remove(g)
@@ -1435,44 +1445,141 @@ def _data_url(raw: bytes, mime: str) -> str:
 
 
 def swap_stamps(root: ET.Element, config: dict, write: bool) -> list[dict]:
-    """Key each stamp (an embedded picture placed many times) by a hash of its bytes; put in the
-    replacement picture map.toml names, and keep the drawing's own one in STAMPS_DIR to look at."""
+    """Key each stamp (an embedded picture, placed once or many times) by a hash of its bytes.
+    Show the picture map.toml names in its place, else the drawing's own, kept in STAMPS_DIR to
+    look at; shrink it to STAMP_PX, and store a picture placed directly (as Inkscape does) once."""
+    defs = root.find(SVG + "defs")
+    in_defs = {id(e) for e in defs.iter()} if defs is not None else set()
     uses = Counter(next((u.get(h) for h in HREFS if u.get(h)), "")[1:] for u in root.iter(SVG + "use"))
-    rows = []
-    for im in root.iter(SVG + "image"):
-        attr = next((h for h in HREFS if im.get(h, "").startswith("data:")), None)
-        if attr is None:
-            continue
-        head, b64 = im.get(attr).split(",", 1)
-        raw = base64.b64decode(b64)
-        key = hashlib.sha256(raw).hexdigest()[:8]
-        own = f"{STAMPS_DIR}/{key}{next((s for s, m in _MIME.items() if m in head), '.png')}"
-        if write and not (DATA / own).exists():
-            (DATA / own).parent.mkdir(parents=True, exist_ok=True)
-            (DATA / own).write_bytes(raw)
-        rec = config.get(key, {})
-        picture = rec.get("image", own)
-        if "image" in rec:
-            path = DATA / rec["image"]
-            if not path.is_file():
-                sys.exit(f"{MAP_CONFIG}: stamps.{key}: image not found: {path}")
-            im.set(attr, _data_url(path.read_bytes(), _MIME.get(path.suffix.lower(), "image/png")))
-        rows.append({"stamp": key, "uses": uses[im.get("id")], "name": rec.get("name", ""),
-                     "picture": picture, "new": key not in config})
-    return rows
+    rows: dict[str, dict] = {}
+    for parent in list(root.iter()):
+        for im in [c for c in parent if c.tag == SVG + "image"]:
+            attr = next((h for h in HREFS if im.get(h, "").startswith("data:")), None)
+            if attr is None:
+                continue
+            key, picture = _stamp_picture(im.get(attr), config, write)
+            placed = uses[im.get("id")] if id(im) in in_defs else 1
+            if id(im) in in_defs:
+                im.set(attr, picture)
+            else:
+                _place_once(root, parent, im, key, picture)
+            rec = config.get(key, {})
+            row = rows.setdefault(key, {"stamp": key, "uses": 0, "name": rec.get("name", ""),
+                                        "picture": rec.get("image", f"{STAMPS_DIR}/{key}.png"),
+                                        "new": key not in config})
+            row["uses"] += placed
+    return list(rows.values())
+
+
+def _stamp_picture(href: str, config: dict, write: bool) -> tuple[str, str]:
+    """The stamp's key and the data: URL to show: map.toml's picture or the drawing's, shrunk."""
+    head, b64 = href.split(",", 1)
+    raw = base64.b64decode(b64)
+    key = hashlib.sha256(raw).hexdigest()[:8]
+    suffix = next((s for s, m in _MIME.items() if m in head), ".png")
+    rec = config.get(key, {})
+    if "image" in rec:
+        path = DATA / rec["image"]
+        if not path.is_file():
+            sys.exit(f"{MAP_CONFIG}: stamps.{key}: image not found: {path}")
+        raw, suffix = path.read_bytes(), path.suffix.lower()
+    elif write and not (DATA / STAMPS_DIR / f"{key}{suffix}").exists():
+        (DATA / STAMPS_DIR).mkdir(parents=True, exist_ok=True)
+        (DATA / STAMPS_DIR / f"{key}{suffix}").write_bytes(raw)
+    return key, _data_url(_shrink(raw, suffix), _MIME.get(suffix, "image/png"))
+
+
+def _place_once(root: ET.Element, parent: ET.Element, im: ET.Element, key: str, picture: str) -> None:
+    """Swap a directly placed picture for a <use> of a <symbol> holding it, one per stamp."""
+    size = _png_size(picture)
+    if size is None:   # not a PNG: leave it in place
+        for h in HREFS:
+            if im.get(h):
+                im.set(h, picture)
+        return
+    fit = im.get("preserveAspectRatio", "xMidYMid")
+    sym_id = f"stamp-{key}" + ("" if fit == "xMidYMid" else f"-{fit}")
+    defs = root.find(SVG + "defs")
+    if defs is None:
+        defs = ET.Element(SVG + "defs")
+        root.insert(0, defs)
+    if defs.find(f"{SVG}symbol[@id='{sym_id}']") is None:
+        sym = ET.SubElement(defs, SVG + "symbol", {"id": sym_id, "viewBox": f"0 0 {size[0]} {size[1]}",
+                                                   "preserveAspectRatio": fit})
+        ET.SubElement(sym, SVG + "image", {"width": str(size[0]), "height": str(size[1]), HREFS[0]: picture})
+    use = ET.Element(SVG + "use", {HREFS[0]: f"#{sym_id}",
+                                   **{k: v for k, v in im.attrib.items()
+                                      if k in ("x", "y", "width", "height", "transform", "id", "style")}})
+    i = list(parent).index(im)
+    parent.remove(im)
+    parent.insert(i, use)
+
+
+def _png_size(data_url: str) -> tuple[int, int] | None:
+    head, b64 = data_url.split(",", 1)
+    if "image/png" not in head:
+        return None
+    raw = base64.b64decode(b64[:64])
+    return int.from_bytes(raw[16:20], "big"), int.from_bytes(raw[20:24], "big")
+
+
+def _shrink(raw: bytes, suffix: str) -> bytes:
+    """The picture at most STAMP_PX pixels a side (macOS sips); smaller and vector ones as they are."""
+    if suffix not in (".png", ".jpg", ".jpeg"):
+        return raw
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / f"stamp{suffix}"
+        path.write_bytes(raw)
+        subprocess.run(["sips", "-Z", str(STAMP_PX), str(path)], capture_output=True, check=True)
+        shrunk = path.read_bytes()
+    return shrunk if len(shrunk) < len(raw) else raw
 
 
 # A label is a cluster of handwritten strokes in one layer; its key is a hash of its stroke ids,
 # which Concepts keeps from one export to the next.
-_NUMBER = re.compile(r"-?\d+(?:\.\d*)?")
+_PATH_TOKEN = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+_ARGS = {"M": 2, "L": 2, "T": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "A": 7, "Z": 0}
+
+
+def _path_points(d: str) -> list[tuple[float, float]]:
+    """Every point a path names, end and control points, made absolute: Concepts writes absolute
+    commands, Inkscape relative ones ("m 3152,2223 -88,191")."""
+    pts: list[tuple[float, float]] = []
+    x = y = sx = sy = 0.0
+    cmd, args = "M", []
+    for tok in _PATH_TOKEN.findall(d.replace(",", " ")):
+        if tok.isalpha():
+            cmd, args = tok, []
+            if cmd in "Zz":
+                x, y = sx, sy
+            continue
+        args.append(float(tok))
+        up, rel = cmd.upper(), cmd.islower()
+        if len(args) < _ARGS[up]:
+            continue
+        ox, oy = (x, y) if rel else (0.0, 0.0)
+        if up == "H":
+            x = args[0] + (x if rel else 0)
+        elif up == "V":
+            y = args[0] + (y if rel else 0)
+        elif up == "A":
+            x, y = args[5] + ox, args[6] + oy
+        else:
+            pts += [(args[i] + ox, args[i + 1] + oy) for i in range(0, len(args) - 2, 2)]
+            x, y = args[-2] + ox, args[-1] + oy
+        pts.append((x, y))
+        if up == "M":
+            sx, sy = x, y
+            cmd = "l" if rel else "L"   # further pairs after a move are lines
+        args = []
+    return pts
 
 
 def _points(el: ET.Element) -> list[tuple[float, float]]:
-    """The points of a stroke (path d) or dot (circle); paths in Concepts exports are absolute."""
+    """The points of a stroke (path d) or dot (circle)."""
     if el.get("cx"):
         return [(float(el.get("cx")), float(el.get("cy")))]
-    n = [float(v) for v in _NUMBER.findall(el.get("d", ""))]
-    return list(zip(n[0::2], n[1::2]))
+    return _path_points(el.get("d", ""))
 
 
 def _box(pts: list[tuple[float, float]]) -> tuple[float, float, float, float]:
@@ -1571,12 +1678,12 @@ def size_name(height: float, sizes: dict[str, float]) -> str:
     return min(shown, key=lambda n: abs(math.log(max(height, 0.1) / shown[n])))
 
 
-def read_labels(drawing: str, layer_name: str) -> list[dict]:
+def read_labels(drawing: str, name: str) -> list[dict]:
     """OCR each label of one layer: rendered level and as drawn, keeping the reading with more letters."""
     root = ET.parse(drawing).getroot()
-    layer = next((g for g in root if g.tag == SVG + "g" and g.get("id") == layer_name), None)
+    layer = next((g for g in root if g.tag == SVG + "g" and layer_name(g) == name), None)
     if layer is None:
-        sys.exit(f"{drawing}: no layer {layer_name!r}")
+        sys.exit(f"{drawing}: no layer {name!r}")
     for g in [g for g in root if g.tag == SVG + "g" and g is not layer]:
         root.remove(g)
     labels = [(s, _label_shape(s)) for s in cluster_strokes(layer)]
@@ -1597,7 +1704,7 @@ def read_labels(drawing: str, layer_name: str) -> list[dict]:
     for i, (strokes, shape) in enumerate(labels):
         lines = [ln.text for ln in best[i].lines]
         _, _, _, h = shape["level"]
-        rows.append({"key": label_key(strokes), "layer": layer_name,
+        rows.append({"key": label_key(strokes), "layer": name,
                      "x": f"{shape['centre'][0]:.1f}", "y": f"{shape['centre'][1]:.1f}",
                      "angle": f"{shape['angle']:.1f}", "size": size_name(0.7 * h / max(len(lines), 1), sizes),
                      "ocr": LINE_BREAK.join(lines), "text": LINE_BREAK.join(lines)})
@@ -1640,6 +1747,16 @@ def cmd_map_read(a: argparse.Namespace) -> None:
     print(f"\n{len(rows)} labels of {a.layer} in data/{MAP_LABELS}; correct the text column by hand")
 
 
+def _unhide(el: ET.Element) -> None:
+    style = ";".join(d for d in el.get("style", "").split(";") if d.strip() and d.strip() != "display:none")
+    if style:
+        el.set("style", style)
+    else:
+        el.attrib.pop("style", None)
+    if el.get("display") == "none":
+        del el.attrib["display"]
+
+
 def write_labels(root: ET.Element, rows: list[dict], sizes: dict[str, float]) -> int:
     """Put a <text> in place of each label that has text; a label left empty keeps its handwriting,
     and one of size 0 is not shown at all."""
@@ -1648,8 +1765,12 @@ def write_labels(root: ET.Element, rows: list[dict], sizes: dict[str, float]) ->
     by_key = {(r["layer"], r["key"]): r for r in rows if r["text"].strip() or size(r) == 0}
     done = 0
     for layer in [g for g in root if g.tag == SVG + "g"]:
-        for strokes in cluster_strokes(layer) if any(k[0] == layer.get("id") for k in by_key) else []:
-            r = by_key.get((layer.get("id"), label_key(strokes)))
+        if any(k[0] == layer_name(layer) for k in by_key):
+            _unhide(layer)   # map-labels.csv, not the drawing, decides which labels show
+            root.remove(layer)   # and names go on top, above the stamps
+            root.append(layer)
+        for strokes in cluster_strokes(layer) if any(k[0] == layer_name(layer) for k in by_key) else []:
+            r = by_key.get((layer_name(layer), label_key(strokes)))
             if r is None:
                 continue
             for e in strokes:
@@ -1710,12 +1831,12 @@ def scale_bar(root: ET.Element, units_per_metre: float) -> None:
 # the frames layer (map.toml's frames_layer). Inside a view every coordinate is still the whole
 # map's; the view only adds one rotation and a viewBox.
 def _straight(el: ET.Element) -> bool:
-    return el.tag == SVG + "path" and " Q " not in el.get("d", "") and 2 <= len(_points(el)) <= 5
+    return el.tag == SVG + "path" and not re.search(r"[QqCcSsTtAa]", el.get("d", "")) and 2 <= len(_points(el)) <= 5
 
 
-def find_frames(root: ET.Element, layer_name: str | None) -> dict[str, dict]:
+def find_frames(root: ET.Element, name: str | None) -> dict[str, dict]:
     """Frames drawn in the layer, keyed by a hash of their stroke ids: centre, level size, angle."""
-    layer = next((g for g in root if g.get("id") == layer_name), None)
+    layer = next((g for g in root if g.tag == SVG + "g" and layer_name(g) == name), None)
     groups: list[list[ET.Element]] = []
     for el in [e for e in layer if _straight(e)] if layer is not None else []:
         near = [g for g in groups if any(math.dist(p, q) < VIEW_JOIN for p in _points(el)
@@ -1745,6 +1866,12 @@ def _extent(el: ET.Element) -> tuple[float, float, float, float] | None:
     if el.get("x") and el.tag == SVG + "text":
         x, y = float(el.get("x")), float(el.get("y"))
         return x, y, x, y
+    if el.get("width") and el.get("x") is not None:   # a picture placed directly, or its <use>
+        x, y = float(el.get("x", 0)), float(el.get("y", 0))
+        w, h = float(el.get("width")), float(el.get("height", 0))
+        t = re.fullmatch(r"translate\(([-\d.e]+)[ ,]*([-\d.e]*)\)", el.get("transform", ""))
+        dx, dy = (float(t.group(1)), float(t.group(2) or 0)) if t else (0.0, 0.0)
+        return x + dx, y + dy, x + dx + w, y + dy + h
     m = re.fullmatch(r"matrix\(([^)]*)\)", el.get("transform", ""))
     inner = next(iter(el), None)
     if m and inner is not None:

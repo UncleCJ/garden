@@ -1,4 +1,4 @@
-# garden — contract v0.16
+# garden — contract v0.17
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -106,10 +106,18 @@ Numbered places, for sowings (`--where`), the journal and conversation; position
   (≈3750–3870,3500–3550); 4–6 the cold ones, rectangles stacked down the fence (≈3950–3980,
   3510–3620).
 
-A stamp is a picture the drawing places many times (a plant icon); `<key>` is the first 8 hex
-digits of the SHA-256 of its bytes, so it survives re-exports. The export saves each stamp's own
-picture as `media/map/stamps/<key>.png` and appends a `[stamps.<key>]` table for each new one.
-Layer ids are Concepts' layer names; object names are not exported.
+A stamp is a picture in the drawing (a plant icon), placed once or many times; `<key>` is the
+first 8 hex digits of the SHA-256 of its bytes, so it survives re-exports. Stamps with a picture
+of their own in `media/map/stamps/` (`rhubarb.png`) name it as `image`; for a new one the export
+saves the drawing's picture as `media/map/stamps/<key>.png` and appends a `[stamps.<key>]` table.
+In `garden.svg` each picture is shrunk to 256 px a side (macOS `sips`) and stored once: Concepts
+already places a picture by `<use>`; one Inkscape embeds at every placement becomes a `<symbol>`.
+
+The drawing may come from Concepts (absolute path coordinates, layer name = the group's id) or
+after a pass through Inkscape (relative coordinates, layer name = `inkscape:label`, id `layer1`);
+both are read. Object names are not exported. A layer the drawing hides (`display:none`) stays
+hidden in the map, except one with labels in `map-labels.csv`: that file decides what shows,
+and the layer is drawn on top of the others.
 
 Handwriting comes as pen strokes. `garden map read DRAWING.svg --layer Names` groups a layer's
 strokes into labels (strokes within 12 units of each other), renders each label level and as
@@ -187,7 +195,8 @@ Requires on macOS: `ocr` with `--json` on PATH, and `swiftc` (both tools compile
 
 ## 6. Known gaps / ideas (not implemented)
 Bouquet planner (cut flowers by colour × bloom month) · beds on the map (one Concepts layer per
-bed?) with bed IDs referenced from sowings · stamps linked to plants · smaller stamp pictures ·
+bed?) with bed IDs referenced from sowings · stamps linked to plants · the map's text and stamps
+placed from coordinates kept in `map.toml`/`map-labels.csv`, the drawing only the base ·
 seeds left (qty minus sowings), sow-by year · row spacing · `rich` output ·
 editing/deleting rows via the CLI · production batches on the site.
 
@@ -229,6 +238,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.17 (2026-12-12) — drawings edited in Inkscape: relative paths, layer labels, pictures placed directly; stamps named after their pictures and stored once at 256 px.
 - v0.16 (2026-12-10) — no picture cropping: the plant picture is the whole front photo; `garden crop`, `--crop`, `picture_box`, `resolve_crop` and `pouch-image --box/--snap` are gone.
 - v0.15 (2026-12-09) — map views: frames drawn in `frames_layer`, `[views.<name>]`, `media/map/views/`; the scale bar fits its view.
 - v0.14 (2026-12-09) — a label of size 0 (`hidden`) is not shown; numbered places `bed-1`…`bed-9`, `compost-1`…`compost-6`.
