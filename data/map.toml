@@ -31,39 +31,121 @@ hidden = 0
 # The export adds a table for each new one and saves its picture as media/map/stamps/<key>.png.
 # Give it a name, and set image = "media/..." to show another picture in its place.
 
-[stamps.ae592f44]   # placed 4×
+[stamps.ae592f44]
+name = "apple"
+image = "media/map/stamps/apple.png"
 
-[stamps.4ddba220]   # placed 7×
+[stamps.9345fe90]
+name = "blackberries"
+image = "media/map/stamps/blackberries.png"
 
-[stamps.09801dfa]   # placed 5×
+[stamps.45fc99d6]
+name = "blackcurrant"
+image = "media/map/stamps/blackcurrant.png"
 
-[stamps.082ebb88]   # placed 4×
+[stamps.8da13ead]
+name = "carrot"
+image = "media/map/stamps/carrot.png"
 
-[stamps.42fcddc9]   # placed 10×
+[stamps.09801dfa]
+name = "cherries"
+image = "media/map/stamps/cherries.png"
 
-[stamps.52e37889]   # placed 1×
+[stamps.25ee3400]
+name = "chives"
+image = "media/map/stamps/chives.png"
 
-[stamps.4e31c622]   # placed 1×
+[stamps.989db5f9]
+name = "compostheap"
+image = "media/map/stamps/compostheap.png"
 
-[stamps.57aaaf4c]   # placed 1×
+[stamps.47fdf56a]
+name = "elderflower"
+image = "media/map/stamps/elderflower.png"
 
-[stamps.165d402a]   # placed 26×
+[stamps.082ebb88]
+name = "garlic"
+image = "media/map/stamps/garlic.png"
 
-[stamps.43b83aa8]   # placed 2×
+[stamps.f191e911]
+name = "gooseberries"
+image = "media/map/stamps/gooseberries.png"
 
-[stamps.685cb012]   # placed 4×
+[stamps.1ad3226e]
+name = "graypear"
+image = "media/map/stamps/graypear.png"
 
-[stamps.ede51c30]   # placed 10×
+[stamps.faf1b50f]
+name = "horse chestnut"
+image = "media/map/stamps/horse chestnut.png"
 
-[stamps.ce8b8456]   # placed 1×
+[stamps.10c4b83d]
+name = "jerusalem_artichoke"
+image = "media/map/stamps/jerusalem_artichoke.png"
 
-[stamps.5fbc4dce]   # placed 1×
+[stamps.a7bb5933]
+name = "onion"
+image = "media/map/stamps/onion.png"
 
-[stamps.0f63e6dd]   # placed 1×
+[stamps.e785978e]
+name = "plums"
+image = "media/map/stamps/plums.png"
 
-[stamps.a00a8fed]   # placed 31×
+[stamps.a00a8fed]
+name = "potatoes"
+image = "media/map/stamps/potatoes.png"
 
-[stamps.b62deaf1]   # placed 1×
+[stamps.f4d60128]
+name = "raspberry"
+image = "media/map/stamps/raspberry.png"
+
+[stamps.8f46ebac]
+name = "redcurrant"
+image = "media/map/stamps/redcurrant.png"
+
+[stamps.841fc45b]
+name = "rhubarb"
+image = "media/map/stamps/rhubarb.png"
+
+[stamps.be63bed5]
+name = "rose bush"
+image = "media/map/stamps/rose bush.png"
+
+[stamps.57aaaf4c]
+name = "rose hips"
+image = "media/map/stamps/rose hips.png"
+
+[stamps.f9dc9cc8]
+name = "snowberry branch"
+image = "media/map/stamps/snowberry branch.png"
+
+[stamps.7667494d]
+name = "squash"
+image = "media/map/stamps/squash.png"
+
+[stamps.aea3a2b3]
+name = "stacked wood"
+image = "media/map/stamps/stacked wood.png"
+
+[stamps.4f89c1a5]
+name = "strawberry plant"
+image = "media/map/stamps/strawberry plant.png"
+
+[stamps.43b83aa8]
+name = "stump"
+image = "media/map/stamps/stump.png"
+
+[stamps.bf6d17c4]
+name = "thyme"
+image = "media/map/stamps/thyme.png"
+
+[stamps.4738be44]
+name = "tomatoes"
+image = "media/map/stamps/tomatoes.png"
+
+[stamps.e0b81f31]
+name = "whitecurrant"
+image = "media/map/stamps/whitecurrant.png"
 
 [views.north]   # the house and the north border
 frame = "80ec51cf"
@@ -73,3 +155,7 @@ frame = "140139a7"
 
 [views.main-bed]   # the main plant bed, bed-1 to bed-6, the composts
 frame = "1e3bc82a"
+
+[stamps.0f63e6dd]   # placed 1×
+
+[stamps.b62deaf1]   # placed 1×
