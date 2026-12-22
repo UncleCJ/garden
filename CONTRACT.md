@@ -198,7 +198,11 @@ Bouquet planner (cut flowers by colour × bloom month) · beds on the map (one C
 bed?) with bed IDs referenced from sowings · stamps linked to plants · the map's text and stamps
 placed from coordinates kept in `map.toml`/`map-labels.csv`, the drawing only the base ·
 seeds left (qty minus sowings), sow-by year · row spacing · `rich` output ·
-editing/deleting rows via the CLI · production batches on the site.
+editing/deleting rows via the CLI · production batches on the site ·
+month charts on Nelson Garden backs (coloured bars under a month header) and Weibulls backs (a
+grid running down the page): `pouch ingest` leaves their months out, so read them by eye. Green
+is sowing outdoors, orange (Weibulls) or brown (Nelson) indoors, red harvest. Reading them needs
+colour, not only `sample_brightness`, or a cached model stage.
 
 ## 7. How to answer (for AI sessions)
 Return: (1) new or changed functions in full, (2) the parser snippet for `build_parser()`,
