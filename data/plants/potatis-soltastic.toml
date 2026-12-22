@@ -1,0 +1,15 @@
+name = "Potatis - Soltastic"
+latin = "Solanum tuberosum"
+kind = "vegetable"
+supplier = "Impecta"
+article = "98170"
+sow_indoor = [2, 3, 4, 5]
+harvest = [8, 9]
+sow_depth_cm = [0.1]
+spacing_cm = [20]
+germination_days = [5, 15]
+notes = "Äkta potatisfrö. Dekorativa, vitblommande plantor som ger fin skörd av medelstora, runda till ovala, gulskaliga knölar med gyllengult kött. Fast potatis med nötig, god smak. Kan odlas på friland, i pallkrage, potatishinkar m.m."
+qty = 5
+growing = "Förkultiveras inomhus i februari-maj. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Placeras i 16-20 grader, ljust och fortsatt svalt efter groning. Utplanteras efter avhärdning när frostrisken är över. Plantorna kupas en-två gånger under säsongen. Skörd kan påbörjas ca 3 månader efter utplantering."
+image = "media/plants/potatis-soltastic.jpg"
+ocr_text = ["Förkultivering", "impecta", "FRÖ", "HANDEL", "G", "Impecta Fröhandel - den naturliga frökällan", "Växtpass/Plant passport", "A Solanum tuberosum,", "B SE-D1160", "C 98170 PZ02", "D NL", "Sista förs.", "9/2027", "Ettårig", "Vaxtlage", "Mer information", "Lägsta garanterad grobarhet: 60 %", "EU-kvalitet", "SOLHY012", "FSC", "MIX", "Paper | Supporting", "esponsiblo forostry", "FSC® C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "332756 981702", ">"]

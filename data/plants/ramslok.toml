@@ -1,0 +1,15 @@
+name = "Ramslök"
+latin = "Allium ursinum"
+kind = "vegetable"
+supplier = "Impecta"
+article = "3303"
+sow_indoor = [1, 2, 3, 4, 5, 9, 10, 11]
+harvest = [6, 7]
+height_cm = 25
+sow_depth_cm = [0.2]
+spacing_cm = [20]
+notes = "Gammal klosterart med liljekonvaljlika blad och vita, stjärnlika flockblommor. Bladen används som krydda i såser, aromsmör och kvarg, som ersättning för vitlök m.m. En perenn kuriositet som idag är en exklusiv smaksättare i det svenska köket."
+qty = 30
+growing = "Sås inomhus i planteringsjord januari-maj. Avsluta med ett tunt lager grus eller perlit. Transparent täckning försedd med lufthål. Om groning ej inträffat inom en månad placeras sådden i kylskåp ca en månad. Därefter utomhus i skuggläge. Kan även sås utomhus eller i kallväxthus september-november i krukor som med fördel placeras i sandbädd eller på friland avsett för uppdrivning. Kan krukodlas och övervintras frostfritt. Beskär plantorna varje vår."
+image = "media/plants/ramslok.jpg"
+ocr_text = ["Förkultivering", "impecta", "FRO", "HANDEL", "BRA", "FOR", "OCK INSEKTU", "BIN", "Impecta Fröhandel - den naturliga frökällan", "С 3303 L", "LE29", "Vaxtpass/Plant passport", "B SE-D1160 | Sista förs.", "• RS", "9/2028", "Flerårig", "Härdighet: C", "Vaxtläge", "Mer information", "1-3 mảnader", "Lägsta garanterad grobarhet: 65 %", "EU-kvalitet", "®", "FSC", "MIX", "Paper | Supporting", "FSC C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "7 332756 033036", ">"]

@@ -1,0 +1,16 @@
+name = "Sparris - Mary Washington"
+latin = "Asparagus officinalis"
+kind = "vegetable"
+supplier = "Impecta"
+article = "9600"
+sow_indoor = [2, 3, 4]
+harvest = [4, 5, 6]
+height_cm = 100
+sow_depth_cm = [2]
+spacing_cm = [35, 40]
+germination_days = [20, 40]
+notes = "En för svenska förhållanden mycket bra sort av högsta kvalitet. Flerårig delikatessgrönsak. En sparrisodling kan ge skörd i över 15 år. Kan odlas både som vit och grön. Resistent mot sparrisrost."
+qty = 75
+growing = "Blötlägg fröerna i ljummet vatten två dygn före sådd. Förkultiveras inomhus. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Utplanteras på friland efter avhärdning när frostrisken är över. Efter två år gallras honplantorna bort och hanplantorna flyttas till slutlig växtplats i djupa, breda fåror tidigt på våren. Kupas ca 10 cm. Skörd kan börja tredje året."
+image = "media/plants/sparris-mary-washington.jpg"
+ocr_text = ["Förkultivering", "impecta", "FR", "•HANDEL", "Impecta Fröhandel - den naturliga frökällan", "Batch: LE32", "Sista förs. 9/2027", "75 trõ", "Flerarig", "Härdighet: A", "Växtläge", "Mer information", "20-40 dagar -", "vidare odling se www.impecta.se.", "Lagsta garanterad grobarhet: 70 %", "EU:s regler Stutsade", "®", "MIX", "Pacer | SAp/Voion", "FSC", "FSC° C947278", "Impecta Fröhandel SE-643 98 JULITA", "impecta se tel. 0150-923 31", "7 \"332756 096000>"]

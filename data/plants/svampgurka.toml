@@ -1,0 +1,16 @@
+name = "Svampgurka"
+latin = "Luffa aegyptiaca"
+kind = "vegetable"
+supplier = "Impecta"
+article = "9907"
+sow_indoor = [2, 3, 4]
+harvest = [6, 7, 8]
+height_cm = 200
+sow_depth_cm = [1, 2]
+spacing_cm = [60]
+germination_days = [10, 20]
+notes = "Mycket intressant växt med långa, dekorativa rankor och gula hibiskuslika blommor. De mogna frukterna torkas och urkärnas, används sedan som tvättsvampar. Odlas bäst mot spaljé, staket eller liknande. Vi har två påsar: batch LE25 (sista förs. 9/2028) och LE24 (9/2027)."
+qty = 10
+growing = "Förkultiveras inomhus februari-april. Sås i krukor med ett frö i varje. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Utplanteras i växthus eller efter avhärdning på varmt utomhusläge när frostrisken är över. Uppbindes mot spaljé eller liknande. Ge rikligt med vatten och gödning."
+image = "media/plants/svampgurka.jpg"
+ocr_text = ["Förkultivering", "impecta", "FRO", "HANDEL", "Impecta Fröhandel - den naturliga frökällan", "Batch: LE25", "Sista förs. 9/2028", "Ettårig", "Växtläge", "Mer information", "Lagsta garanterad grobarhet: 70 %", "EU-kvalitet", ":1 2", "FSC", "MIX", "Peper / Supporting", "responsible foreatry", "FSC® C047278"]

@@ -1,0 +1,15 @@
+name = "Sommarmorot - Harlequin Mix"
+latin = "Daucus carota"
+kind = "vegetable"
+supplier = "Impecta"
+article = "93715"
+sow_outdoor = [4, 5, 6, 10, 11]
+harvest = [7, 8, 9]
+sow_depth_cm = [1]
+spacing_cm = [5]
+germination_days = [10, 20]
+notes = "Sortblandning av Daucus carota. Ingående sorter: Jeanette, Purple Haze, White, Satin och Yellowstone. Färgrik blandning av tidiga sommarmorötter. Krispiga och söta, ca 20 cm långa rötter i gult, orange, vitt och purpur. En primör för direktkonsumtion och ett färggrannt inslag i sallad och wok. Utmärkt även för infrysning."
+qty = 350
+growing = "Sås direkt på friland när jorden reder sig eller på senhösten för tidig vårskörd. Vattna jorden före sådd och håll fuktigt under grotiden. Sås och skördas efterhand hela säsongen. Sås mycket glest och uteslut helst senare gallring. Utvecklas bäst på mullrik jord. Fiberduk skyddar mot skadeinsekter. Växla odlingsplats från år till år."
+image = "media/plants/sommarmorot-harlequin-mix.jpg"
+ocr_text = ["C", "Direktsadd", "impecta", "FRÖ", "HANDEL", "Impecta Fröhandel - den naturliga frökällan", "Batch:", "EZ27", "Sista förs. 9/2027", "Ettårig", "Växtlãge", "S", "Mer information", "Manad", "Sâtid", "Skördetid", "4 56", "7 8", "9 10 11|12", "Lägsta garanterad grobarhet: 70 %", "EU:s regler-Stutsäde", "FSC", "MIX", "Paper | Dappoting", "rospansible", "FSC* C0472T8", "Impecta Fröhandel SE-643 98 JULITA", "imipecta.se tel. 0150-923 31", "7"]

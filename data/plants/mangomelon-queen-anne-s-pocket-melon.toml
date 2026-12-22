@@ -1,0 +1,15 @@
+name = "Mangomelon - Queen Anne's Pocket Melon"
+latin = "Cucumis melo"
+kind = "fruit"
+supplier = "Impecta"
+article = "9368"
+sow_indoor = [2, 3, 4]
+harvest = [8, 9]
+sow_depth_cm = [1]
+spacing_cm = [30]
+germination_days = [5, 15]
+notes = "Partymmelon. Kulturarv. Från 1700-talet. Små, gulstrimmiga, gyllenorange frukter på ca 50 gram. Saftigt fruktkött med mild, söt smak. En delikatess, särskilt tillsammans med varm honung. Frukterna avger en underbar doft och användes under den viktorianska eran av damer som bar frukter på sig som parfym. Används än idag för att sprida väldoft."
+qty = 25
+growing = "Förkultiveras inomhus i planteringsjord. Håll sådden vid ca 25 grader, efter groning ca 20 grader. Odlas i växthus eller bänk. Nyp av vid tillväxtpunkten på huvudstammen efter 5-7 blad och sidoskotten efter 2-3 blad. Uppbindes eller markodlas. Blommorna handpollineras med pensel. Mogna frukter doftar melon och stjälken spricker vid fruktfästet."
+image = "media/plants/mangomelon-queen-anne-s-pocket-melon.jpg"
+ocr_text = ["Förkultivering", "impecta", "FRÖ", "HANDEL", "D", "Impecta Fröhandel - den naturliga frökällan", "Batch: VH37", "Sista förs. 9/2027", "Ettårig", "Växtläge", "Mer information", "Kulturarv", "Lägsta garanterad grobarhet: 70 %", "EU-kvalitet", "®", "MIX", "Paper | Supporono", "responaible forealry", "FSC", "FSC° C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "7 332756 093689 >"]

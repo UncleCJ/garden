@@ -1,0 +1,16 @@
+name = "Pepino"
+latin = "Solanum muricatum"
+kind = "fruit"
+supplier = "Impecta"
+article = "9819"
+sow_indoor = [2, 3, 4]
+harvest = [8, 9, 10]
+height_cm = 125
+sow_depth_cm = [0.5]
+spacing_cm = [70]
+germination_days = [10, 30]
+notes = "Ört eller halvbuske. Spännande tomatsläkting med blekgula, något purpurstrimmiga, ovala frukter. Förträffligt len och god, söt smak. Vackra, stjärnformade, ljusrosa blommor med utmärkande gul pistill."
+qty = 5
+growing = "Förkultiveras inomhus februari-april. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Håll sådden vid 22-25 grader, efter groning 18-20 grader och så ljust som möjligt. Utplanteras i växthus eller på varmt frilandsläge när frostrisken är över. Uppbindes. Övervintras frostfritt."
+image = "media/plants/pepino.jpg"
+ocr_text = ["D", "Förkultivering", "impecta", "FRÖ", "HANDEL", "Impecta Fröhandel - den naturliga frökällan", "Batch:", "LE25", "Sista förs. 9/2029", "Flerårig", "Härdighet: D", "Växtläge", "Mer information", "Lägsta garanterad grobarhet: 60 %", "EU-kvalitet", "З", "FSC", "MIX", "Paponil De Toriacy", "FSC® C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "7", "332756 098196"]

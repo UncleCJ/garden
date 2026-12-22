@@ -1,0 +1,16 @@
+name = "Dill - Como"
+latin = "Anethum graveolens"
+kind = "herb"
+supplier = "Impecta"
+article = "3030"
+sow_outdoor = [4, 5, 6]
+harvest = [8]
+height_cm = 75
+sow_depth_cm = [1]
+spacing_cm = [5]
+germination_days = [10, 20]
+notes = "Traditionell örtkrydda. Den bästa sorten för krondill. Bildar stora dillkronor. Används främst i olika inläggningar. Kan även sås i omgångar och skördas som bladdill."
+qty = 2000
+growing = "Sås direkt på friland när jorden reder sig. Vattna jorden före sådd och håll fuktigt under grotiden. Sås och skördas efterhand hela säsongen. Trivs bäst på mullrik jord. Vattna rikligt. Dillkronorna skördas i slutet av blomningen. Växla gärna växtplats från år till år."
+image = "media/plants/dill-como.jpg"
+ocr_text = ["impecta", "FR", "NDEL", "Impecta Fröhandel - den naturliga frökällan", "Batch: LE42", "Sista förs. 9/2027", "Ettårig", "Växtläge", "Mer information", "Lägsta garanterad grobarhet: 65%", "EU-kvalitet", "• 1", "FSC", "MIX", "Peper | Gupporting", "responafble forescy", "FSC: C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "7", "332756030301>"]

@@ -1,0 +1,16 @@
+name = "Zinnia - Zinderella Purple"
+latin = "Zinnia elegans"
+supplier = "Impecta"
+article = "88424"
+sow_indoor = [3, 4, 5, 6]
+harvest = [6, 7, 8, 9]
+sun = "full"
+height_cm = 60
+sow_depth_cm = [0.5]
+spacing_cm = [20]
+germination_days = [5, 15]
+notes = "Spektakulära, väddlika, dubbla blommor i djärvt purpur på stadiga stjälkar. Lång och hållbar blom, ypperlig för rabatt och snittblomsodling."
+qty = 20
+growing = "Förkultiveras inomhus i såjord mars-april. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Placeras i 20-25 grader, ljust och svalt efter groning. Utplanteras efter avhärdning när frostrisken är över. Kan även sås direkt på friland när jorden blivit uppvärmd."
+image = "media/plants/zinnia-zinderella-purple.jpg"
+ocr_text = ["SIREKTSAD", "PRFULTV ERANO", "E", "impecta", "FRÖ", "HANDEL", "Impecta Fröhandel - den naturliga frökällan", "Batch: VH06", "Sista förs. 9/2026", "Ettårig", "Radavstand: 30 cm", "Lagsta garanterad grobarhet: 75%", "EU-kvalitet", "FSC", "MIX", "Paper | Supporans", "saponolbile foreat", "FSC® C047278", "7 332756 884249", "Impecta Fröhandel SE-643 98 JULITA", "www.impecta.se tel. 0150-923 31"]

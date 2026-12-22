@@ -1,0 +1,16 @@
+name = "Purpurböna - Purple Queen"
+latin = "Phaseolus vulgaris"
+kind = "vegetable"
+supplier = "Impecta"
+article = "90401"
+sow_outdoor = [5, 6]
+harvest = [7, 8, 9]
+height_cm = 50
+sow_depth_cm = [3, 5]
+spacing_cm = [20]
+germination_days = [5, 15]
+notes = "Låg. Mörkt purpurlila, smala, ca 15 cm långa baljor, trådfria och mycket smakrika. Tålig sort, väl lämpad för nordiskt klimat. Övergår i grönt vid kokning. Utmärkt för infrysning."
+qty = 30
+growing = "Sås direkt på friland i maj-juni när jordtemperaturen är minst 15 grader. Kan även förkultiveras inomhus. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Håll sådden vid ca 25 grader. Utplanteras efter avhärdning när frostrisken är över. Täck gärna med fiberduk. Skörda regelbundet för rikligare skörd."
+image = "media/plants/purpurbona-purple-queen.jpg"
+ocr_text = ["Direktsådd", "impecta", "FRÖ", "HANDEL", "D", "EKO", "Impecta Fröhandel - den naturliga frökällan", "Växtpass/Plant passport", "B SE-D1160", "© 90401 ST01", "O FR", "Phaseolus vulgaris", "Sista förs", "F9/2027", "Ettårig", "Växtläge", "Mer information", "Lagsta garanterad grobarhet: 75 %", "EU:s regler St:utsäde", "EkO", "EU-kvalitet", "SE-04-EKO", "EU Jordbruk", "FSC", "MIX", "Paper | Supporting", "responsible forestry", "FSC® C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "332756 904015>"]

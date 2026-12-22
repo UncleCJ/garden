@@ -1,0 +1,16 @@
+name = "Persilja Krusbladig - Wega"
+latin = "Petroselinum crispum"
+kind = "herb"
+supplier = "Impecta"
+article = "31680"
+sow_outdoor = [3, 4, 5, 6, 8, 9]
+harvest = [3, 4, 5, 6, 7, 8, 9, 10]
+height_cm = 25
+sow_depth_cm = [1]
+spacing_cm = [10]
+germination_days = [20, 30]
+notes = "Mosskrusig. Mörkgröna, medelkrusiga blad. Snabbväxande, prydliga plantor med fin avkastning. Smakrik örtkrydda för grytor, sallader och inläggningar samt fin som dekoration. Går utmärkt att frysa."
+qty = 500
+growing = "Sås direkt på friland när jorden reder sig eller tidig höst. Vattna jorden före sådd och håll fuktigt under grotiden. Groningen kan påskyndas genom blötläggning ett dygn före sådd. Övervintrade plantor ger fin vårskörd. Kan även förkultiveras inomhus i mars-april. Utplanteras efter avhärdning i maj-juni. Skördas efterhand under hela sommaren. Går i blom andra året och bör därför sås årligen för god tillgång."
+image = "media/plants/persilja-krusbladig-wega.jpg"
+ocr_text = ["Direktsådd", "impecta", "FRO", "HANDEL", "Impecta Fröhandel - den naturliga frökällan", "Batch:", "EZ07", "Sista förs. 9/2027", "500 Tro", "Tvảảrig", "Härdighet: D", "Växtläge", "Mer information", "20-30 dagar -", "10'", "|11|12", "Lägsta garanterad grobarhet: 65 %", "EU:s. regier St:utsade", "FRS", "FBC7 C3AT278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "7", "332756 316801>"]

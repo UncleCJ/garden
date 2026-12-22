@@ -1,0 +1,16 @@
+name = "Kapkrusbär - Schönbrunner Gold"
+latin = "Physalis peruviana"
+kind = "fruit"
+supplier = "Impecta"
+article = "98399"
+sow_indoor = [2, 3]
+harvest = [7, 8, 9, 10]
+height_cm = 160
+sow_depth_cm = [0]
+spacing_cm = [60]
+germination_days = [20, 30]
+notes = "Storfruktig kapkrusbär. Under lanternliknande hölster gömmer sig sötsyrliga, orange frukter med en hint av tropisk arom. Goda att äta direkt, även fin dekoration på desserter, bakverk m.m. Tålig sort som ger fin skörd även på skyddat frilandslage."
+qty = 15
+growing = "Förkultiveras inomhus i såjord. Ljusgroende. Fukta jorden före sådd och tryck endast lätt ned fröerna på ytan. Transparent täckning försedd med lufthål. Placeras i 22-25 grader, efter groning 18-20 grader och ljust. Omskolas en gång. Utplanteras efter avhärdning i växthus eller på varmt friland när frostrisken är över. Uppbindes. Kan övervintras och skördas även andra året."
+image = "media/plants/kapkrusbar-schonbrunner-gold.jpg"
+ocr_text = ["Förkultivering", "impecta", "98", "Batch: BH03", "Sista förs. 9/2027", "Tvảảrig", "Härdighet: D", "Växtläge", "T1A", "Mer information", "Eko", "Lägsta garanterad grobarhet: 70 %", "EU-kyalitet", "EU-kvalitet", "SE-04-EKÖ", "EU Jordbruk", "FSC", "MIX", "Paper | Supporting", "responsible forestry", "FSC® C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta.se tel. 0150-923 31", "7", "332756 983997>"]

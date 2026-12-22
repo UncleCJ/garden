@@ -1,0 +1,15 @@
+name = "Sommarmalva"
+latin = "Malva trimestris"
+supplier = "Impecta"
+article = "8490"
+sow_indoor = [4, 5]
+harvest = [7, 8, 9]
+height_cm = 80
+sow_depth_cm = [1]
+spacing_cm = [20]
+germination_days = [5, 15]
+notes = "Omtyckt mormorsblomma. Mängder av klockblommor i skära, röda och vita nyanser. En av de vackraste sommarblommorna. För snitt och rabatt."
+qty = 150
+growing = "Förkultiveras inomhus i såjord. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Placeras ljust och svalt efter groning. Utplanteras efter avhärdning när frostrisken är över. Kan även sås direkt på friland när jorden blivit uppvärmd. Vattna jorden före sådd och håll fuktigt under grotiden."
+image = "media/plants/sommarmalva.jpg"
+ocr_text = ["Förkultivering", "Direktsadd", "impecta", "FR", "HANDEI", "BRA", "FORBIN", "°CH INSEKL", "Impecta Fröhandel - den naturliga frökällan", "Batch: HZ28", "Sista fórs. 9/2028", "Ettarig", "Växtläge", "Mer information", "Lagsta garanterad grobarhet 70 %", "EU-kyalitet", "FSC", "MIX", "Paper | Sypporey", "responalle farestry", "FBC* C047270", "Impecta Fröhandel SE-643 98 JULITA", "imnanta co 1al-01E0.002 21", "332756 084908 >"]

@@ -1,0 +1,15 @@
+name = "Fingerborgsblomma - Apricot Delight"
+latin = "Digitalis purpurea"
+supplier = "Impecta"
+article = "61943"
+sow_indoor = [2, 3, 4, 5, 6, 7, 8, 9]
+harvest = [7, 8]
+height_cm = 150
+sow_depth_cm = [0]
+spacing_cm = [40]
+germination_days = [10, 30]
+notes = "Höga och stadiga spiror med ljuvligt aprikosrosa klockblommor. Utsökt inslag i den romantiska rabatten och i större blomsterarrangemang. Bra dragväxt för pollinatörer. OBS! Växten är giftig."
+qty = 2000
+growing = "Förkultiveras inomhus i såjord. Ljusgroende. Fukta jorden före sådd och tryck endast lätt ned fröerna på ytan. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Placera ljust och svalt efter groning. Utplanteras efter avhärdning när frostrisken är över. Kan även sås maj-september utomhus i krukor eller på friland avsett för uppdrivning. Fröerna täcks med ett tunt lager perlit."
+image = "media/plants/fingerborgsblomma-apricot-delight.jpg"
+ocr_text = ["Förkultivering", "impecta", "FRÖ", "BRA FÓP", "BIN", "°CH INSEKT", "Impecta Fröhandel - den naturliga frökällan", "Batch: FGD8", "Sista förs. 9/2027", "Tvãảrig", "Härdighet: B*", "Växtläge", "Mer information", "Lägsta garanterad grobarhet: 65 %", "EU-kvalitet", "MIX", "Paper 1 Suppocting", "rosponaible", "forestry", "FSC", "FSC® C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta se tel. 0150-923 31", "7", "\"332756 619438>"]

@@ -1,0 +1,14 @@
+name = "Lavendel"
+latin = "Lavandula angustifolia"
+supplier = "Impecta"
+article = "3125"
+sow_indoor = [1, 2, 3, 4, 5, 9, 10, 11]
+harvest = [7, 8]
+height_cm = 40
+sow_depth_cm = [0.5]
+spacing_cm = [30]
+notes = "Lavendel är starkt förknippad med den franska landsbygden och kallas ibland även \"själen i Provence\". Används främst för sin väldoft, men är även mycket värdefull till rabatt, kant, häck och stenparti. Silvergrått bladverk och blåvioletta blommor med en underbar doft."
+qty = 200
+growing = "Sås inomhus. Fröerna blandas med sand och fördelas jämnt på den fuktade jordytan. Transparent täckning försedd med lufthål, alternativt lufta regelbundet. Om groning ej inträffat inom en månad placeras sådden i kylskåp ca en månad. Därefter utomhus i skuggläge. Kan även sås september-november utomhus i krukor eller på friland avsett för uppdrivning. Kan krukodlas och övervintras frostfritt. Beskär plantorna varje vår."
+image = "media/plants/lavendel.jpg"
+ocr_text = ["Förkultivering", "impecta", "FR", "•HANDEL", "C", "DaN FOR Di", "90", "CCH INSEKIN", "Impecta Fröhandel - den naturliga frökällan", "Batch: LE30", "Sista förs. 9/2028", "Flerårig", "Härdighet: B*", "Växtläge", "Mer information", "2-15 månader-", "EU-kvalitet", "MIX", "Paper | Supporting", "FSC", "responsible foreatry", "FSC* C047278", "Impecta Fröhandel SE-643 98 JULITA", "impecta se tel. 0150-923 31", "7 332756 031254", ">"]
