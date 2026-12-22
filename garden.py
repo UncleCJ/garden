@@ -259,7 +259,7 @@ _LATIN = re.compile(r"(?:[A-D] )?([A-Z][a-z]+ (?:[x×] )?[a-z]{3,}(?: [a-z]{3,})
 # 'PETUNIA X HYBRIDA VILM.', 'HELIANTHUS ANNUUS L.'
 _LATIN_CAPS = re.compile(r"([A-Z]{3,}) (?:[X×] ([A-Z]{3,})(?: [A-Z]+\.?)?|([A-Z]{3,}) [A-Z]+\.)")
 # Where cultivation text starts: 'Odling:' (Impecta, Weibulls, mid-line) or 'Direktsådd:' (Nelson).
-_PROSE_START = re.compile(r"(?i)(?:^|(?<=[.!?])\s+)(odling|direkts[åa]dd)\s*:")
+_PROSE_START = re.compile(r"(?i)(?:^|(?<=[.!?])\s+)-?(odling|direkts[åa]dd)\s*:")
 _GERMINATION = re.compile(r"(?i)\bgror (?:på |efter |inom )?(\d+)(?:\s*-\s*(\d+))? dagar")
 _ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9,
           "X": 10, "XI": 11, "XII": 12}
@@ -277,13 +277,18 @@ def _fold(text: str) -> str:
 _BOILERPLATE_F = tuple(_fold(s) for s in _BOILERPLATE)
 
 
+# The round badge 'BRA FÖR BIN' (och insekter), read curved: 'Gat FOR BIA', 'Dan FOR Di', 'SAT FOR 8I4'.
+_BEE_BADGE = re.compile(r"\w{3} for \w{2,3}")
+
+
 def _is_label(folded: str) -> bool:
     """Pouch boilerplate rather than a name, allowing for OCR misreadings."""
     return (any(s in folded for s in _BOILERPLATE_F)
+            or bool(_BEE_BADGE.fullmatch(folded))
             or bool(difflib.get_close_matches(folded, _BOILERPLATE_F, n=1, cutoff=0.8)))
 
 
-_CYRILLIC = str.maketrans("АВСЕНКМОРТХаеорсху", "ABCEHKMOPTXaeopcxy")   # look-alikes OCR mixes in
+_CYRILLIC = str.maketrans("АВСЕНКМОРТХаеорсхуı", "ABCEHKMOPTXaeopcxyi")   # look-alikes OCR mixes in, and dotless i
 
 
 def _plain_letters(text: str) -> str:
@@ -466,17 +471,23 @@ def _months_in(text: str) -> list[int]:
     return sorted(set(found))
 
 
+def _icon_cms(lines: list[str]) -> list[int | None]:
+    """Line numbers of an Impecta icon row's cm values: [height, depth, spacing], a missing one None.
+
+    Some pouches leave the height blank, so two values are depth and spacing. Fewer say nothing.
+    """
+    cms = [i for i, ln in enumerate(lines) if (m := _RANGE.fullmatch(ln.strip())) and m.group(3) == "cm"]
+    return [*cms[:3]] if len(cms) >= 3 else [None, *cms] if len(cms) == 2 else [None] * 3
+
+
 def _height(lines: list[str], labels: dict[str, str], icons_in_text: bool = True) -> int | None:
     """'Höjd: 80 cm' if labelled ('Höjd: -' = unknown), else, where the layout's icon row is read
-    in text order, the first line that is just 'NN cm' (the first icon of a grid back)."""
+    in text order, its first value, the top of a range ('40-60 cm')."""
     if "hojd" in labels:
         m = re.search(r"\d{2,3}", labels["hojd"])
         return int(m.group()) if m else None
-    for line in lines if icons_in_text else []:
-        m = re.fullmatch(r"(\d{2,3}) ?cm", line.strip())
-        if m:
-            return int(m.group(1))
-    return None
+    i = _icon_cms(lines)[0] if icons_in_text else None
+    return int(_range(lines[i], "cm")[-1]) if i is not None else None
 
 
 def _qty(lines: list[str], labels: dict[str, str]) -> int | None:
@@ -513,11 +524,11 @@ def _sow_facts(lines: list[str], labels: dict[str, str], icons_in_text: bool = T
                 for key, field in _SOW_FACTS.items()}, set()
     if not icons_in_text:
         return {}, set()
-    cms = [i for i, ln in enumerate(lines) if (m := _RANGE.fullmatch(ln.strip())) and m.group(3) == "cm"]
+    _, depth, spacing = _icon_cms(lines)
     days = next((i for i, ln in enumerate(lines)
                  if (m := _RANGE.fullmatch(ln.strip())) and m.group(3) == "dagar"), None)
-    found = {"sow_depth_cm": cms[1:2], "spacing_cm": cms[2:3],
-             "germination_days": [days] if days is not None else []}
+    found = {f: [i] if i is not None else []
+             for f, i in (("sow_depth_cm", depth), ("spacing_cm", spacing), ("germination_days", days))}
     unit = {"germination_days": "dagar"}
     return ({f: _range(lines[i[0]], unit.get(f, "cm")) if i else [] for f, i in found.items()},
             {i for idx in found.values() for i in idx})
@@ -646,14 +657,16 @@ def _prose_blocks(lines: list[str]) -> tuple[str | None, str | None]:
     first, start, cut, end = span
     if cut is None:
         return _join_prose(lines[first:start]) or None, None
-    head, tail = lines[start][:cut], re.sub(r"(?i)^odling\s*:\s*", "", lines[start][cut:])
+    head, tail = lines[start][:cut], re.sub(r"(?i)^\s*-?odling\s*:\s*", "", lines[start][cut:])
     growing = _join_prose([tail, *lines[start + 1:end]])
-    return _join_prose([*lines[first:start], head]) or None, growing or None
+    return _join_prose([*lines[first:start], head.rstrip(" -")]) or None, growing or None
 
 
 def _sow_field(growing: str | None) -> str:
-    """Where a pouch's sowing months go: indoors if the cultivation text starts 'Förkultiveras'."""
-    return "sow_indoor" if _fold(growing or "").startswith("forkultiveras") else "sow_outdoor"
+    """Where a pouch's sowing months go: indoors if the cultivation text's first way to sow is
+    'Förkultiveras' or 'Sås inomhus', not 'Sås direkt'."""
+    m = re.search(r"forkultiveras|s[ao]s (?:inomhus|direkt)", _fold(growing or ""))
+    return "sow_indoor" if m and "direkt" not in m.group() else "sow_outdoor"
 
 
 def parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | None = None) -> dict:
@@ -661,7 +674,8 @@ def parse_pouch_lines(lines: list[str], layout: str = "generic", title: str | No
 
     Months are read from labels ('Såtid: feb-mars', 'Blomtid: juli-sep'), else from Roman
     numerals where the layout names them. Sowing goes to sow_indoor if the cultivation text
-    starts 'Förkultiveras' or the months include planting out, else to sow_outdoor.
+    first says 'Förkultiveras' or 'Sås inomhus', or the months include planting out, else to
+    sow_outdoor.
     """
     profile = LAYOUT_PROFILES.get(layout, LAYOUT_PROFILES["generic"])
     labels = _labelled(lines)
