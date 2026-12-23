@@ -1,0 +1,109 @@
+# The yard
+
+What we know about the yard beyond what the map shows, gathered on 2026-12-23 while planning the
+greenhouse (its plans are in the garden-greenhouse repository). The map is not corrected yet;
+"Map corrections to make" lists what differs.
+
+Positions are map units, as in `data/media/map/garden.svg`: 53 per metre, x east, y south.
+How we know: **told** (by CJ), **measured** (from aerial views, give or take 2-4 m, heights
+rough), **map**, or **guess**. Where a measured position differs from the map's, the measured
+one holds (CJ's decision).
+
+## Trees
+
+| Tree | Position | Notes |
+| --- | --- | --- |
+| Apple, Åkerö | (1943, 1551) map | Told: pretty large, old and damaged; overhangs the gravel drive. Low, dense snowberry beneath |
+| Apple, Ingrid Marie | (2019, 1945) map | Told: variety uncertain. Sparse and "pained"; we are bringing it back to health |
+| Apple, Wealthy | (2351, 1949) map | Told: the largest of the apples |
+| Apple, Cox Orange | (2563, 3817) map | Told |
+| Cherry | (2420, 2720) measured | About 15 m high, crown radius 5.5 m; perhaps somewhat taller, as 3D views smooth away thin tops |
+| Pear | (2505, 2920) measured | Told: sizable. That this trunk is the pear is a deduction: it is 2 m from the map's pear, 4 m from the cherry |
+| Horse chestnut | (2410, 3250) measured | Told: a grand tree. About 11 m high, crown radius 4.5 m |
+| Fallen tree, now a stump | (2260, 2330) measured | Had a tree house, gone too. Least certain position: 1 m from a gooseberry on the map |
+
+Tall trees stand along the stream north of the yard and behind the sheds. There are none along
+the west fence.
+
+## Bushes
+
+The map's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2589), (1870, 1764),
+(1916, 1849); redcurrant (2453, 2468); whitecurrant (3330, 2878); gooseberry (2211, 2321),
+(2142, 2488); rose hips (1960, 2366); elder (1827, 1639), (1937, 1452), (2273, 3448), (3940, 3168),
+(4035, 3400), (4246, 3303).
+
+- Told: none of the bushes near the greenhouse spot is large. The elders in the southwest and
+  above all the southeast are really big.
+- Told: new blueberry bushes are planted by the old stump. Guess: one each of Spartan and
+  Bluecrop, and the stump of the fallen tree rather than the one at (3161, 3023).
+- The rose hips stamp stands by the label "Rosentry (kaprifol)" and is easily taken for cherries.
+
+## Ground
+
+- Told: the lawn has a ridge about where the greenhouse is planned. North and northwest of it the
+  ground slopes down quite a bit, by about 1 m to the northwest corner. There is a small bump by
+  the stump. The rest of the lawn is bumpy here and there, not described yet.
+- Told: north of the yard the ground falls towards the stream; the playhouse stands on that slope.
+- Guess: the ridge is 10 cm high and the bump 20 cm.
+
+## Edges and surroundings
+
+- **West:** told, from the yard outwards: the fence, a narrow grass ditch, the tarmac road, another
+  ditch, and the neighbour's dense hedge, 2-3 m high.
+- **Fence:** told: dark brown wood, two rails, with plastic-covered metal netting in the openings,
+  mesh 5 cm wide and 10 cm high. In the north it follows the ditch.
+- **Other limits:** told: those drawn on the map are quite arbitrary.
+- **Road:** the map's two edge lines are only about 2.2 m apart, which seems narrow.
+- **Gravel drive:** leaves the road by the northwest corner and ends by the playhouse (seen in
+  aerial views, confirmed). A row of stones continues along the lawn's edge towards the house,
+  and steps lead down the slope north of the house (both seen in aerial views).
+- **Wood storage:** told: a free-standing roof along the north side of the gravel. The map has
+  stacked wood there, at (2004, 1202) and (2104, 1240).
+- **Playhouse (lekstuga):** white with a black roof, about (2380, 1325): the map's small
+  unlabelled square.
+- **Flagpole:** white, by the road, about 12 m high, at about (2200, 2940), measured.
+
+## Beds and sandbox
+
+- Told: the new beds are four, not the map's three, in line short end to short end, with 1 m
+  between the middle two. The map draws them 0.8 x 1.2 m. In the greenhouse plan they stand
+  0.5 m east of it, parallel to it.
+- Told: the sandbox will be dug out before the greenhouse is built. Deduction: it is the 2 m
+  square at (2233, 2143).
+
+## Map corrections to make
+
+1. Move the horse chestnut 5 m west, the pear 2 m southwest and the cherry 1 m west. Check the
+   stump by the greenhouse spot first: it measures 4 m southwest of the map's (2424, 2176).
+2. Replace the three small beds at (2090, 2060), (2072, 2185) and (2052, 2316) with four.
+3. Add the blueberries, flagpole, wood storage roof, gravel drive and stone row.
+4. Label the apple trees with their varieties, and the playhouse.
+5. Remove the sandbox when it is gone.
+6. Let the northwest boundary follow the fence along the ditch.
+
+## To check outdoors
+
+- Chestnut to west fence: about 6 m as measured, 11 m on the map.
+- Is there about 1 m between the stump and the northern gooseberry?
+- Which stump are the blueberries by, and how many are they?
+- How much does the ground fall across the greenhouse spot? How wide is the road?
+
+## The aerial views
+
+Four screenshots of 3D map views, in `data/scans/aerial/` in CJ's main checkout only: git-ignored,
+as they show the address and are the map services' imagery.
+
+| File | Compass | Fitted heading | Looking down | Season |
+| --- | --- | --- | --- | --- |
+| `apple-northwest.webp` | 322° | 315-319° | 45-55° | trees bare |
+| `apple-northeast.webp` | 52° | 51-57° | 20-45° | trees bare |
+| `google-east.webp` | about 90° | 81-86° | 28-33° | in leaf |
+| `google-north.webp` | about 0° | -4 to -2° | 42-46° | in leaf |
+
+Each camera was fitted to points known from the map (porch roof, sheds, vegetable plot, playhouse);
+things seen in two views were then located by triangulation. Capture dates are unknown. Google's
+views look newer: the tree with the tree house stands in Apple's and is gone in Google's.
+
+Reading the controls: in Apple Maps the red dot on the compass rim is north, and the letter is only
+the nearest compass point; the slider under "2D" seems to be the tilt, without a scale. In Google
+Maps the red half of the needle points north.
