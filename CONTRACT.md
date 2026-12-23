@@ -1,4 +1,4 @@
-# garden — contract v0.17
+# garden — contract v0.18
 
 > Paste this whole file into an AI session to continue development without the repo.
 > It is the source of truth for interfaces. If code and contract disagree, CI fails.
@@ -70,8 +70,16 @@ repo. `garden map export DRAWING.svg` writes `media/map/garden.svg` from it, as 
 | frames_layer | str | layer whose frames (rectangles of straight strokes) become views |
 | views.`<name>`.frame | str | key of the frame the view shows: first 8 hex of the SHA-256 of its stroke ids |
 | views.`<name>`.angle | number | degrees to turn the view by; default: the frame's own, the smallest turn (≤ 45°) that sets its sides level |
+| corrections.below | str | layer the drawn corrections go beneath; labels go on top of everything |
+| corrections.move | list | `what`, `from`, `to`: the stamp whose centre is nearest `from` (within 53 units) goes to `to` |
+| corrections.remove | list | `what`, `layer`, and `ends` (the strokes that run between two points) or `box` (`[x, y, width, height]`, the strokes wholly inside) |
+| corrections.draw | list | one of `line` (points), `box` (`[centre x, centre y, width, height]`, turned by `angle`) or `circle` (`[x, y, radius]`), styled by `width`, `colour`, `fill`, `dash`, `cap`; and/or a `label` `at` `[x, y]`, of a `size` from `label_sizes` |
 | stamps.`<key>`.name | str | what the stamp stands for |
 | stamps.`<key>`.image | str | path relative to data/ of a picture shown in the stamp's place; file must exist |
+
+Corrections change the map without changing the drawing, on every export. A move or removal that
+finds nothing stops the export: the drawing has changed, so the correction may no longer be needed.
+Why each is there: `docs/yard.md`.
 
 Views: `map export` finds frames in `frames_layer` (straight strokes whose ends meet within 80
 units, sides at least 100) and writes `media/map/views/<name>.svg` for each named view: the map
@@ -100,8 +108,8 @@ Numbered places, for sowings (`--where`), the journal and conversation; position
 - `bed-1` … `bed-6`: pallet-collar beds in the leftmost fourth of the main plant bed, numbered
   clockwise from top right: 1–3 down the right column (≈3160–3210,3550–3730), 4–6 up the left
   (≈3110–3160,3570–3750, 4 at the bottom). The digits are drawn on the map.
-- `bed-7` … `bed-9`: the three new pallet-collar beds on the lawn, upper left, numbered from the
-  bottom: 7 (≈2050,2315), 8 (≈2075,2185), 9 (≈2090,2060). No digits drawn yet.
+- `bed-7` … `bed-10`: the four new pallet-collar beds on the lawn, upper left, numbered from the
+  bottom: 7 (≈2053,2309), 8 (≈2062,2246), 9 (≈2080,2130), 10 (≈2089,2067). No digits drawn yet.
 - `compost-1` … `compost-6`, clockwise, digits drawn: 1–3 the warm composts, circles in a row
   (≈3750–3870,3500–3550); 4–6 the cold ones, rectangles stacked down the fence (≈3950–3980,
   3510–3620).
@@ -242,6 +250,7 @@ data/batches.csv: id,date,kind,product,quantity,unit,ingredients,rating,note
 <!-- END GENERATED -->
 
 ## Changelog
+- v0.18 (2026-12-23) — `[corrections]` in map.toml: move, remove, draw and label on every map export; the lawn beds are four, `bed-7`…`bed-10`.
 - v0.17 (2026-12-12) — drawings edited in Inkscape: relative paths, layer labels, pictures placed directly; stamps named after their pictures and stored once at 256 px.
 - v0.16 (2026-12-10) — no picture cropping: the plant picture is the whole front photo; `garden crop`, `--crop`, `picture_box`, `resolve_crop` and `pouch-image --box/--snap` are gone.
 - v0.15 (2026-12-09) — map views: frames drawn in `frames_layer`, `[views.<name>]`, `media/map/views/`; the scale bar fits its view.

@@ -1,8 +1,8 @@
 # The yard
 
 What we know about the yard beyond what the map shows, gathered on 2026-12-23 while planning the
-greenhouse (its plans are in the garden-greenhouse repository). The map is not corrected yet;
-"Map corrections to make" lists what differs.
+greenhouse (its plans are in the garden-greenhouse repository). The map shows it too;
+"Map corrections" says what was changed from the drawing.
 
 Positions are map units, as in `data/media/map/garden.svg`: 53 per metre, x east, y south.
 How we know: **told** (by CJ), **measured** (from aerial views, give or take 2-4 m, heights
@@ -18,7 +18,7 @@ rough, or from the balcony photos, 1-2 m), **photo** (seen, not measured), **map
 | Apple, Wealthy | (2351, 1949) map | Told: the largest of the apples. Measured: crown about 7-8 m across. Photo: it hangs almost to the ground |
 | Apple, Cox Orange | (2563, 3817) map | Told |
 | Cherry | (2420, 2720) measured | About 15 m high, crown radius 5.5 m; perhaps somewhat taller, as 3D views smooth away thin tops. Photo: divides low into several thick stems, with a deep cleft below. Has a swing, to be replaced by an adult-sized wooden one |
-| Pear | (2505, 2920) measured | Told: sizable. That this trunk is the pear is a deduction: it is 2 m from the map's pear, 4 m from the cherry |
+| Pear | (2505, 2920) measured | Told: sizable. That this trunk is the pear is a deduction: it is 2 m from the drawing's pear, 4 m from the cherry |
 | Horse chestnut | (2410, 3250) measured | Told: a grand tree. About 11 m high, crown radius 4.5 m |
 | Fallen tree, now a stump | (2260, 2330) measured | Had a tree house, gone too. Least certain position: 1 m from a gooseberry on the map |
 
@@ -27,7 +27,7 @@ along the west fence, but tall trees grow beyond the road, and a large spruce we
 
 ## Bushes
 
-The map's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2589), (1870, 1764),
+The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2589), (1870, 1764),
 (1916, 1849); redcurrant (2453, 2468); whitecurrant (3330, 2878); gooseberry (2211, 2321),
 (2142, 2488); rose hips (1960, 2366); elder (1827, 1639), (1937, 1452), (2273, 3448), (3940, 3168),
 (4035, 3400), (4246, 3303).
@@ -88,26 +88,31 @@ The map's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2589)
 
 ## Beds and sandbox
 
-- Told: the new beds are four, not the map's three, in line short end to short end, with 1 m
+- Told: the new beds are four, not the drawing's three, in line short end to short end, with 1 m
   between the middle two. The map draws them 0.8 x 1.2 m. In the greenhouse plan they stand
   0.5 m east of it, parallel to it.
 - Told: the sandbox will be dug out before the greenhouse is built. Deduction: it is the 2 m
   square at (2233, 2143).
 
-## Map corrections to make
+## Map corrections
 
-1. Move the horse chestnut 5 m west, the pear 2 m southwest and the cherry 1 m west. Check the
-   stump by the greenhouse spot first: it measures 4 m southwest of the map's (2424, 2176).
-2. Replace the three small beds at (2090, 2060), (2072, 2185) and (2052, 2316) with four.
-3. Add the blueberries, flagpole, wood storage roof, gravel drive, path, gate, picket fence, hazel,
-   lamp post and slabs.
-4. Label the apple trees with their varieties, and the playhouse.
-5. Remove the sandbox when it is gone.
-6. Let the northwest boundary follow the fence along the ditch.
+Made on 2026-12-23 in `data/map.toml` under `[corrections]`, which every `garden map export` applies;
+the drawing itself is unchanged. When something is redrawn in Concepts, remove its correction.
+
+- **Measured:** the horse chestnut, pear and cherry are moved. So is the stump by the greenhouse
+  spot, to between its two measurements, (2272, 2298); it has not been checked outdoors.
+- **Beds:** four instead of three, on the same line and within the same length as the three drawn.
+- **Fence:** follows the ditch in the north and ends at the gate; its line there is estimated from
+  the road's.
+- **Placed by eye or guess:** the gate, picket fence, wood storage roof, hazel (put in the gap in the
+  lawn in the southwest corner) and blueberries.
+- **Labels:** the apple varieties, the playhouse and the things added.
+
+Still to do: remove the sandbox when it is gone, and the slabs if they are.
 
 ## To check outdoors
 
-- Chestnut to west fence: about 6 m as measured, 11 m on the map.
+- Chestnut to west fence: about 6 m as measured, 11 m in the drawing.
 - Is there about 1 m between the stump and the northern gooseberry? (A balcony photo puts the stump at
   (2285, 2265), 1.3 m from the first measurement.)
 - Where does the lamppost's cable run? Find out before digging, the greenhouse included.
@@ -149,4 +154,5 @@ The balcony pictures (12 and 13) seem to be from the same time as number 10, so 
 such as the slabs, may have changed since.
 
 One camera position was fitted to both balcony pictures, from the porch roof's corners, the cherry,
-pear, sandbox, playhouse, tool shed and gravel. Known points come out within 1-2 m, too rough for ground levels.
+pear, sandbox, playhouse, tool shed and gravel. Known points come out within 1-2 m,
+too rough for ground levels.

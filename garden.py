@@ -1809,6 +1809,110 @@ def _text_element(r: dict, size: float) -> ET.Element:
     return t
 
 
+# Corrections: what map.toml changes in the drawing on its way to the map, until it is redrawn.
+CORRECTION_REACH = 53    # a move finds the stamp whose centre is at most this far (≈ 1 m) from `from`
+SHAPES = ("line", "box", "circle")
+
+
+def correct_map(root: ET.Element, fixes: dict, sizes: dict[str, float]) -> int:
+    """Apply map.toml's [corrections]; a move or removal that finds nothing stops the export,
+    since the drawing has changed and the correction may be done there."""
+    for fix in fixes.get("move", []):
+        _move_stamp(root, fix)
+    for fix in fixes.get("remove", []):
+        _remove_strokes(root, fix)
+    shapes = ET.Element(SVG + "g", {"id": "corrections"})
+    labels = ET.Element(SVG + "g", {"id": "correction-labels"})
+    for i, fix in enumerate(fixes.get("draw", [])):
+        if any(k in fix for k in SHAPES):
+            shapes.append(_shape(fix))
+        if "label" in fix:
+            x, y = fix["at"]
+            row = {"key": f"correction-{i}", "x": f"{x:g}", "y": f"{y:g}", "text": fix["label"]}
+            labels.append(_text_element(row, float(sizes[fix.get("size", "default")])))
+    layers = [g for g in root if g.tag == SVG + "g"]
+    above = next((g for g in layers if layer_name(g) == fixes.get("below")), None)
+    root.insert(list(root).index(above) if above is not None else len(root), shapes)
+    root.append(labels)
+    return sum(len(fixes.get(k, [])) for k in ("move", "remove", "draw"))
+
+
+def _move_stamp(root: ET.Element, fix: dict) -> None:
+    """Shift the stamp nearest `from` so that its centre lands on `to`."""
+    def centre(el):
+        x0, y0, x1, y1 = _extent(el)
+        return (x0 + x1) / 2, (y0 + y1) / 2
+    stamps = [e for g in root if g.tag == SVG + "g" for e in g if e.tag in (SVG + "use", SVG + "g") and _extent(e)]
+    el = min(stamps, key=lambda e: math.dist(centre(e), fix["from"]), default=None)
+    if el is None or math.dist(centre(el), fix["from"]) > CORRECTION_REACH:
+        sys.exit(f"{MAP_CONFIG}: corrections.move {fix['what']!r}: no stamp near {fix['from']}; is it moved in the drawing?")
+    x, y = centre(el)
+    dx, dy = fix["to"][0] - x, fix["to"][1] - y
+    if el.get("x") is not None:
+        el.set("x", f"{float(el.get('x')) + dx:.4f}")
+        el.set("y", f"{float(el.get('y')) + dy:.4f}")
+        return
+    m = [float(v) for v in re.fullmatch(r"matrix\(([^)]*)\)", el.get("transform")).group(1).replace(",", " ").split()]
+    el.set("transform", "matrix(" + ",".join(f"{v:.8g}" for v in (*m[:4], m[4] + dx, m[5] + dy)) + ")")
+
+
+def _remove_strokes(root: ET.Element, fix: dict) -> None:
+    """Remove the layer's strokes that run between the two `ends`, or lie wholly inside the `box`
+    (x, y, width, height)."""
+    def hit(pts):
+        if "ends" in fix:
+            a, b = fix["ends"]
+            return any(math.dist(p, pts[0]) < CORRECTION_REACH and math.dist(q, pts[-1]) < CORRECTION_REACH
+                       for p, q in ((a, b), (b, a)))
+        x, y, w, h = fix["box"]
+        return all(x <= px <= x + w and y <= py <= y + h for px, py in pts)
+    layer = next((g for g in root if g.tag == SVG + "g" and layer_name(g) == fix["layer"]), None)
+    found = [e for e in layer if _points(e) and hit(_points(e))] if layer is not None else []
+    if not found:
+        sys.exit(f"{MAP_CONFIG}: corrections.remove {fix['what']!r}: nothing there; is it removed in the drawing?")
+    print(f"removed {len(found)} strokes: {fix['what']}", file=sys.stderr)
+    for e in found:
+        layer.remove(e)
+
+
+def _shape(fix: dict) -> ET.Element:
+    """A path for a line through points, a box (centre x, y, width, height, turned by angle) or a circle (x, y, radius)."""
+    if "circle" in fix:
+        x, y, r = fix["circle"]
+        d = f"M {x - r:g} {y:g} A {r:g} {r:g} 0 1 1 {x + r:g} {y:g} A {r:g} {r:g} 0 1 1 {x - r:g} {y:g} Z"
+    else:
+        pts = fix.get("line")
+        if pts is None:
+            x, y, w, h = fix["box"]
+            level = [(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2), (x - w / 2, y + h / 2)]
+            pts = _turned(level, -fix.get("angle", 0), (x, y))
+        d = "M " + " L ".join(f"{px:.1f} {py:.1f}" for px, py in pts) + (" Z" if "box" in fix else "")
+    style = {"d": d, "fill": fix.get("fill", "none"), "stroke": fix.get("colour", "#494445"),
+             "stroke-width": f"{fix.get('width', 2.5):g}", "stroke-linecap": "round", "stroke-linejoin": "round"}
+    if "dash" in fix:
+        style |= {"stroke-dasharray": " ".join(f"{v:g}" for v in fix["dash"]), "stroke-linecap": fix.get("cap", "butt")}
+    return ET.Element(SVG + "path", style)
+
+
+def _check_corrections(fixes: dict, sizes: dict) -> list[str]:
+    """Each correction has the keys it needs, before an export trips over it."""
+    errors = []
+    for kind in ("move", "remove"):
+        for fix in fixes.get(kind, []):
+            needs = {"from": 2, "to": 2} if kind == "move" else {"ends": 2} if "ends" in fix else {"box": 4}
+            errors += [f"corrections.{kind} {fix.get('what', '?')!r}: {k} must be a list of {n}"
+                       for k, n in needs.items() if len(fix.get(k, [])) != n]
+            errors += [f"corrections.{kind}: {k} missing" for k in ("what", *(["layer"] if kind == "remove" else [])) if k not in fix]
+    for fix in fixes.get("draw", []):
+        what = fix.get("what", fix.get("label", "?"))
+        shapes = [k for k in SHAPES if k in fix]
+        if len(shapes) > 1 or not (shapes or "label" in fix):
+            errors.append(f"corrections.draw {what!r}: give one of {', '.join(SHAPES)}, or a label")
+        if "label" in fix and (len(fix.get("at", [])) != 2 or fix.get("size", "default") not in sizes):
+            errors.append(f"corrections.draw {what!r}: a label needs at = [x, y] and a size from [label_sizes]")
+    return [f"{MAP_CONFIG}: {e}" for e in errors]
+
+
 def frame(root: ET.Element, crop: list[float] | None) -> None:
     """Show only the crop box (drawing units) and let the page set the size."""
     if crop:
@@ -1958,13 +2062,15 @@ def cmd_map_export(a: argparse.Namespace) -> None:
     pruned = prune_defs(root)
     stamps = swap_stamps(root, config.get("stamps", {}), write=not a.dry_run)
     labelled = write_labels(root, load_labels(), config.get("label_sizes", {}))
+    corrected = correct_map(root, config.get("corrections", {}), config.get("label_sizes", {}))
     views, unnamed = make_views(root, config, frames)
     frame(root, config.get("crop"))
     if config.get("units_per_metre"):
         scale_bar(root, config["units_per_metre"])
     _export_report(layers, stamps, config.get("views", {}), frames)
     if a.dry_run:
-        print(f"\n(dry run) {pruned} unused definitions dropped, {labelled} labels as text or hidden; nothing written")
+        print(f"\n(dry run) {pruned} unused definitions dropped, {labelled} labels as text or hidden, "
+              f"{corrected} corrections; nothing written")
         return
     out = _write_svg(tree.getroot(), MAP_SVG)
     for name, view in views.items():
@@ -1973,7 +2079,7 @@ def cmd_map_export(a: argparse.Namespace) -> None:
     _append_tables([f"[stamps.{r['stamp']}]   # placed {r['uses']}×" for r in new]
                    + [f'[views.{k}]   # rename the table to name the view\nframe = "{k}"' for k in unnamed])
     print(f"\nwrote data/{MAP_SVG} ({out.stat().st_size // 1024} kB) and {len(views)} views; "
-          f"{labelled} labels as text or hidden; {len(new)} new stamps, {len(unnamed)} new views in {MAP_CONFIG}")
+          f"{labelled} labels as text or hidden; {corrected} corrections; {len(new)} new stamps, {len(unnamed)} new views in {MAP_CONFIG}")
 
 
 def _export_report(layers, stamps, views: dict, frames: dict) -> None:
@@ -2013,6 +2119,7 @@ def check_map() -> list[str]:
     errors = [f"{MAP_CONFIG}: stamps.{k}: image not found: {r['image']}"
               for k, r in config.get("stamps", {}).items() if "image" in r and not (DATA / r["image"]).is_file()]
     sizes = config.get("label_sizes", {})
+    errors += _check_corrections(config.get("corrections", {}), sizes)
     for r in load_labels():
         if r["size"] not in sizes and not re.fullmatch(r"\d+(\.\d+)?", r["size"]):
             errors.append(f"{MAP_LABELS}: {r['key']}: size {r['size']!r} is neither a number nor in [label_sizes]")

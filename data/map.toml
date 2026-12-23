@@ -147,10 +147,215 @@ image = "media/map/stamps/tomatoes.png"
 name = "whitecurrant"
 image = "media/map/stamps/whitecurrant.png"
 
+# Corrections to the drawing, made on every export; where they come from is in docs/yard.md.
+# Remove one here when the drawing itself is changed. Coordinates are the drawing's units.
+#   move:   the stamp nearest `from` goes to `to`
+#   remove: strokes in `layer` that run between ends = [[x, y], [x, y]], or lie wholly inside
+#           box = [x, y, width, height]
+#   draw:   line = [[x, y], ...], box = [centre x, centre y, width, height] (and angle) or
+#           circle = [x, y, radius]; label = "text" at = [x, y]
+[corrections]
+below = "New stamps"   # shapes are drawn beneath this layer, labels on top of everything
+
+[[corrections.move]]
+what = "horse chestnut"   # measured
+from = [2672, 3246]
+to = [2410, 3250]
+
+[[corrections.move]]
+what = "pear"   # measured
+from = [2596, 2857]
+to = [2505, 2920]
+
+[[corrections.move]]
+what = "cherry"   # measured
+from = [2464, 2721]
+to = [2420, 2720]
+
+[[corrections.move]]
+what = "stump by the greenhouse spot"   # between the two measurements, 1.3 m apart
+from = [2424, 2176]
+to = [2272, 2298]
+
+[[corrections.remove]]
+what = "three beds, now four"
+layer = "Trädgård"
+box = [2015, 2015, 110, 345]
+
+[[corrections.remove]]
+what = "northwest boundary, west side"
+layer = "Yard"
+ends = [[1782, 1757], [1660, 1536]]
+
+[[corrections.remove]]
+what = "northwest boundary, north side"
+layer = "Yard"
+ends = [[1663, 1528], [2036, 1322]]
+
+[[corrections.remove]]
+what = "west boundary, redrawn along the ditch in the north"
+layer = "Yard"
+ends = [[1782, 1757], [2297, 4221]]
+
+[[corrections.draw]]
+what = "gravel drive"
+line = [[1350, 1490], [1640, 1410], [2000, 1330], [2290, 1390]]
+width = 120
+colour = "#d3ccbf"
+label = "Grus"
+at = [2150, 1366]
+
+[[corrections.draw]]
+what = "path: flagstones, stepping stones between"
+line = [[2275, 1450], [2300, 1510], [2930, 1840], [2990, 2010]]
+width = 24
+colour = "#a9a9a5"
+dash = [20, 9]
+
+[[corrections.draw]]
+what = "fence, along the ditch in the north"
+line = [[2297, 4221], [1906, 2350], [1863, 2200], [1805, 2031], [1749, 1900], [1691, 1766], [1629, 1640], [1579, 1540], [1870, 1425]]
+width = 15
+colour = "#494445"
+dash = [0.1, 24]
+cap = "round"
+
+[[corrections.draw]]
+what = "gate post, south"
+circle = [1870, 1425, 11]
+fill = "#ffffff"
+width = 4
+
+[[corrections.draw]]
+what = "gate post with lamp, north"
+circle = [1850, 1275, 11]
+fill = "#ffffff"
+width = 4
+label = "Grind"
+at = [1795, 1330]
+
+[[corrections.draw]]
+what = "picket fence; how far it goes is not known"
+line = [[1850, 1275], [1958, 1106], [2189, 1196]]
+width = 7
+colour = "#8f9aa3"
+dash = [7, 7]
+
+[[corrections.draw]]
+what = "wood storage roof"
+box = [2054, 1223, 233, 106]
+angle = 21
+fill = "#e6e0d6"
+label = "Vedförråd"
+at = [2230, 1185]
+
+[[corrections.draw]]
+what = "bed-7"
+box = [2053, 2309, 42, 64]
+angle = 8.4
+width = 3
+colour = "#000000"
+fill = "#b99b72"
+
+[[corrections.draw]]
+what = "bed-8"
+box = [2062, 2246, 42, 64]
+angle = 8.4
+width = 3
+colour = "#000000"
+fill = "#b99b72"
+
+[[corrections.draw]]
+what = "bed-9"
+box = [2080, 2130, 42, 64]
+angle = 8.4
+width = 3
+colour = "#000000"
+fill = "#b99b72"
+
+[[corrections.draw]]
+what = "bed-10"
+box = [2089, 2067, 42, 64]
+angle = 8.4
+width = 3
+colour = "#000000"
+fill = "#b99b72"
+
+[[corrections.draw]]
+what = "blueberries; which stump, and how many, is a guess"
+circle = [2345, 2280, 13]
+fill = "#5b6fae"
+label = "Blåbär"
+at = [2412, 2315]
+
+[[corrections.draw]]
+what = "blueberry"
+circle = [2345, 2350, 13]
+fill = "#5b6fae"
+
+[[corrections.draw]]
+what = "flagpole in a ring of stones"
+circle = [2200, 2940, 40]
+width = 8
+colour = "#a9a9a5"
+dash = [12, 9]
+label = "Flaggstång"
+at = [2200, 3000]
+
+[[corrections.draw]]
+what = "flagpole"
+circle = [2200, 2940, 7]
+fill = "#ffffff"
+width = 3
+
+[[corrections.draw]]
+what = "hazel, in the gap in the lawn"
+circle = [2325, 3980, 70]
+width = 5
+colour = "#4f7a34"
+fill = "#8fb56a"
+label = "Hassel"
+at = [2325, 3980]
+
+[[corrections.draw]]
+what = "lamppost"
+circle = [2901, 2519, 9]
+fill = "#1d1d1d"
+label = "Lyktstolpe"
+at = [2901, 2551]
+
+[[corrections.draw]]
+what = "stack of slabs, seen in 2024"
+box = [3134, 3421, 90, 50]
+angle = -18
+fill = "#c9c7c2"
+label = "Plattor"
+at = [3134, 3376]
+
+[[corrections.draw]]
+label = "Åkerö"
+at = [1944, 1612]
+
+[[corrections.draw]]
+label = "Ingrid Marie"
+at = [2060, 1888]
+
+[[corrections.draw]]
+label = "Wealthy"
+at = [2352, 2008]
+
+[[corrections.draw]]
+label = "Cox Orange"
+at = [2564, 3877]
+
+[[corrections.draw]]
+label = "Lekstuga"
+at = [2500, 1325]
+
 [views.north]   # the house and the north border
 frame = "80ec51cf"
 
-[views.lawn-beds]   # bed-7 to bed-9 on the lawn
+[views.lawn-beds]   # bed-7 to bed-10 on the lawn
 frame = "140139a7"
 
 [views.main-bed]   # the main plant bed, bed-1 to bed-6, the composts
