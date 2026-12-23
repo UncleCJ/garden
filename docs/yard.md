@@ -6,24 +6,24 @@ greenhouse (its plans are in the garden-greenhouse repository). The map is not c
 
 Positions are map units, as in `data/media/map/garden.svg`: 53 per metre, x east, y south.
 How we know: **told** (by CJ), **measured** (from aerial views, give or take 2-4 m, heights
-rough), **map**, or **guess**. Where a measured position differs from the map's, the measured
-one holds (CJ's decision).
+rough, or from the balcony photos, 1-2 m), **photo** (seen, not measured), **map**, or
+**guess**. Where a measured position differs from the map's, the measured one holds (CJ's decision).
 
 ## Trees
 
 | Tree | Position | Notes |
 | --- | --- | --- |
-| Apple, Åkerö | (1943, 1551) map | Told: pretty large, old and damaged; overhangs the gravel drive. Low, dense snowberry beneath |
+| Apple, Åkerö | (1943, 1551) map | Told: pretty large, old and damaged; overhangs the gravel drive. Photo: leans, just inside the gate, on its south side (deduced from the map). Low, dense snowberry beneath |
 | Apple, Ingrid Marie | (2019, 1945) map | Told: variety uncertain. Sparse and "pained"; we are bringing it back to health |
-| Apple, Wealthy | (2351, 1949) map | Told: the largest of the apples |
+| Apple, Wealthy | (2351, 1949) map | Told: the largest of the apples. Measured: crown about 7-8 m across. Photo: it hangs almost to the ground |
 | Apple, Cox Orange | (2563, 3817) map | Told |
-| Cherry | (2420, 2720) measured | About 15 m high, crown radius 5.5 m; perhaps somewhat taller, as 3D views smooth away thin tops |
+| Cherry | (2420, 2720) measured | About 15 m high, crown radius 5.5 m; perhaps somewhat taller, as 3D views smooth away thin tops. Photo: divides low into several thick stems, with a deep cleft below. Has a swing, to be replaced by an adult-sized wooden one |
 | Pear | (2505, 2920) measured | Told: sizable. That this trunk is the pear is a deduction: it is 2 m from the map's pear, 4 m from the cherry |
 | Horse chestnut | (2410, 3250) measured | Told: a grand tree. About 11 m high, crown radius 4.5 m |
 | Fallen tree, now a stump | (2260, 2330) measured | Had a tree house, gone too. Least certain position: 1 m from a gooseberry on the map |
 
-Tall trees stand along the stream north of the yard and behind the sheds. There are none along
-the west fence.
+Tall trees stand along the stream north of the yard and behind the sheds. There are no big ones
+along the west fence, but tall trees grow beyond the road, and a large spruce west of the gate (photo).
 
 ## Bushes
 
@@ -34,6 +34,12 @@ The map's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2589)
 
 - Told: none of the bushes near the greenhouse spot is large. The elders in the southwest and
   above all the southeast are really big.
+- Told: the two large bushes south of the porch are currants. Measured: about 2 m across.
+- Told: a hazel stand, quite high, in the southwest corner by the walking gate.
+- Photo: a tall dark bush by the fence, about where the greenhouse is planned; probably the
+  "Rosentry" (rose hips) below.
+- Told: the whitecurrant has a low wooden support. CJ would like to rebuild the supports where
+  they are missing. Measured: it stands 2 m from its place on the map.
 - Told: new blueberry bushes are planted by the old stump. Guess: one each of Spartan and
   Bluecrop, and the stump of the fallen tree rather than the one at (3161, 3023).
 - The rose hips stamp stands by the label "Rosentry (kaprifol)" and is easily taken for cherries.
@@ -44,6 +50,8 @@ The map's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2589)
   ground slopes down quite a bit, by about 1 m to the northwest corner. There is a small bump by
   the stump. The rest of the lawn is bumpy here and there, not described yet.
 - Told: north of the yard the ground falls towards the stream; the playhouse stands on that slope.
+- Photo: the lawn falls gently from the entrance to the gravel, and more steeply behind the
+  playhouse. The cherry stands on a small mound. Beyond the road the neighbour's lawn rises.
 - Guess: the ridge is 10 cm high and the bump 20 cm.
 
 ## Edges and surroundings
@@ -55,13 +63,28 @@ The map's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2589)
 - **Other limits:** told: those drawn on the map are quite arbitrary.
 - **Road:** the map's two edge lines are only about 2.2 m apart, which seems narrow.
 - **Gravel drive:** leaves the road by the northwest corner and ends by the playhouse (seen in
-  aerial views, confirmed). A row of stones continues along the lawn's edge towards the house,
-  and steps lead down the slope north of the house (both seen in aerial views).
+  aerial views, confirmed). Steps lead down the slope north of the house (aerial views).
+- **Path:** flagstones from the gravel to the cottage entrance, laid close at both ends, with
+  scattered stepping stones between (photo). Measured: along a line from (2285, 1515) to (2930, 1832).
+- **Gate:** at the northwest entrance, two round white posts. The brown rail fence starts at the
+  south one; the north one carries a lamp. A white picket fence runs clockwise from it, behind the
+  wood storage (told). How far it goes is not known.
 - **Wood storage:** told: a free-standing roof along the north side of the gravel. The map has
   stacked wood there, at (2004, 1202) and (2104, 1240).
 - **Playhouse (lekstuga):** white with a black roof, about (2380, 1325): the map's small
   unlabelled square.
 - **Flagpole:** white, by the road, about 12 m high, at about (2200, 2940), measured.
+
+- **Cottage:** plastered, with blue windows and shutters, and old mossy roof tiles (photo). An
+  extension stands against its old short side: the entrance veranda in the north, the porch in the
+  south. A little balcony on the extension's roof is reached from that short side (told).
+- **Red sheds:** the tool shed, with a barbecue on the gravel by its south gable, and southeast of
+  it the guest cottage (told). Both have dark roofs (photo).
+- **Lamppost ("the Narnia lamppost"):** black, with two lamps, about 3 m south of the porch, at about
+  (2901, 2519): roughly measured, as its foot is hidden in the photo. A white triangular sunshade
+  sail runs to it from the porch roof, off centre to the east (told, photo). Told: its electrical
+  supply has not been located.
+- **Slabs:** a stack of pale slabs at the east edge of the south lawn, about (3134, 3421), measured.
 
 ## Beds and sandbox
 
@@ -76,7 +99,8 @@ The map's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2589)
 1. Move the horse chestnut 5 m west, the pear 2 m southwest and the cherry 1 m west. Check the
    stump by the greenhouse spot first: it measures 4 m southwest of the map's (2424, 2176).
 2. Replace the three small beds at (2090, 2060), (2072, 2185) and (2052, 2316) with four.
-3. Add the blueberries, flagpole, wood storage roof, gravel drive and stone row.
+3. Add the blueberries, flagpole, wood storage roof, gravel drive, path, gate, picket fence, hazel,
+   lamp post and slabs.
 4. Label the apple trees with their varieties, and the playhouse.
 5. Remove the sandbox when it is gone.
 6. Let the northwest boundary follow the fence along the ditch.
@@ -84,7 +108,11 @@ The map's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2589)
 ## To check outdoors
 
 - Chestnut to west fence: about 6 m as measured, 11 m on the map.
-- Is there about 1 m between the stump and the northern gooseberry?
+- Is there about 1 m between the stump and the northern gooseberry? (A balcony photo puts the stump at
+  (2285, 2265), 1.3 m from the first measurement.)
+- Where does the lamppost's cable run? Find out before digging, the greenhouse included.
+- How far does the picket fence go? What is in the stack of slabs?
+- Is the dark patch at about (3077, 3006) the map's stump at (3161, 3023)?
 - Which stump are the blueberries by, and how many are they?
 - How much does the ground fall across the greenhouse spot? How wide is the road?
 
@@ -107,3 +135,18 @@ views look newer: the tree with the tree house stands in Apple's and is gone in 
 Reading the controls: in Apple Maps the red dot on the compass rim is north, and the letter is only
 the nearest compass point; the slider under "2D" seems to be the tilt, without a scale. In Google
 Maps the red half of the needle points north.
+
+## The photos
+
+Fifteen of CJ's own, in `data/scans/yard/` in CJ's main checkout only: git-ignored, as they show a
+number plate, the house number and people. They are the copies shared in the conversation of
+2026-12-23, at most 2000 pixels, numbered in that order; a file's name says what it shows and which
+way it looks. Numbers 8 and 15 are the same picture in two sizes. Number 0
+is the north-facing panorama shared first.
+
+Four carry a date: 8 (15 July 2024), 9 (19 July 2024), 10 (2 August 2024) and 7 (19 October 2026).
+The balcony pictures (12 and 13) seem to be from the same time as number 10, so what they show,
+such as the slabs, may have changed since.
+
+One camera position was fitted to both balcony pictures, from the porch roof's corners, the cherry,
+pear, sandbox, playhouse, tool shed and gravel. Known points come out within 1-2 m, too rough for ground levels.
