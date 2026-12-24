@@ -28,7 +28,7 @@ along the west fence, but tall trees grow beyond the road, and a large spruce we
 ## Bushes
 
 The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2589), (1870, 1764),
-(1916, 1849); redcurrant (2453, 2468); whitecurrant (3330, 2878); gooseberry (2211, 2321),
+(1916, 1849), (2800, 3892), (3020, 3832); redcurrant (2453, 2468); whitecurrant (3330, 2878); gooseberry (2211, 2321),
 (2142, 2488); rose hips (1960, 2366); elder (1827, 1639), (1937, 1452), (2273, 3448), (3940, 3168),
 (4035, 3400), (4246, 3303).
 
@@ -40,8 +40,10 @@ The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2
 - Told: raspberries grow south of the gravel path from the walking gate.
 - Photo: a tall dark bush by the fence, about where the greenhouse is planned; probably the
   "Rosentry" (rose hips) below.
-- Told: the whitecurrant has a low wooden support. CJ would like to rebuild the supports where
-  they are missing. Measured: it stands 2 m from its place on the map.
+- Told: the whitecurrant has a low wooden support, and so do the two blackcurrants in the north,
+  outside Ingrid Marie, and the two in the south, by the gravel path. The supports have horizontal
+  boards on all four sides. CJ would like to rebuild them where they are missing. Measured: the
+  whitecurrant stands 2 m from its place on the map.
 - Told: new blueberry bushes are planted by the old stump. Guess: one each of Spartan and
   Bluecrop, and the stump of the fallen tree rather than the one at (3161, 3023).
 - The rose hips stamp stands by the label "Rosentry (kaprifol)" and is easily taken for cherries.
@@ -61,7 +63,7 @@ The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2
 - **West:** told, from the yard outwards: the fence, a narrow grass ditch, the tarmac road, another
   ditch, and the neighbour's dense hedge, 2-3 m high.
 - **Fence:** told: dark brown wood, two rails, with plastic-covered metal netting in the openings,
-  mesh 5 cm wide and 10 cm high, along the whole road side to keep the dogs in. In the north it
+  mesh 5 cm wide and 10 cm high, along the whole road side and on the walking gate, to keep the dogs in. In the north it
   follows the ditch. By the walking gate and past the hazel it has three rails and round posts (photos).
 - **Walking gate:** in the southwest corner, dark wood with a diagonal brace, about (2279, 4125) as
   deduced from the map. Measured by CJ: 0.96 m wide, 0.80 m high, and 1.35 m to the next fence post
@@ -116,6 +118,10 @@ The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2
   new ones on the lawn, and `bed-1` to `bed-6` in the main plant bed, which are three collars high.
   Photo: one board per collar, with steel hinges at the corners, and a narrow walkway with old boards
   between the two columns, about 0.55 m wide (0.35 m on the map).
+- Told: the main plant bed is all dirt, perhaps slightly raised, as far as the gravel path in the
+  south. Old wooden beams (sleepers) lie along its north and west sides, and a low wooden wall in the
+  east keeps the dirt from the lawn. The strawberries, easternmost, are very prolific; a path of plain
+  pale square slabs, probably 40 x 40 cm, runs through the middle of them.
 - Told: the sandbox will be dug out before the greenhouse is built. Deduction: it is the 2 m
   square at (2233, 2143).
 
