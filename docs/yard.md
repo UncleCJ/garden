@@ -106,7 +106,6 @@ The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2
   (2901, 2519): roughly measured, as its foot is hidden in the photo. A white triangular sunshade
   sail runs to it from the porch roof, off centre to the east (told, photo). Told: its electrical
   supply has not been located.
-- **Slabs:** a stack of pale slabs at the east edge of the south lawn, about (3134, 3421), measured.
 
 ## Beds and sandbox
 
@@ -134,7 +133,7 @@ the drawing itself is unchanged. When something is redrawn in Concepts, remove i
   lawn in the southwest corner) and blueberries.
 - **Labels:** the apple varieties, the playhouse and the things added.
 
-Still to do: remove the sandbox when it is gone, and the slabs if they are.
+Still to do: remove the sandbox when it is gone.
 
 ## To check outdoors
 
@@ -142,7 +141,6 @@ Still to do: remove the sandbox when it is gone, and the slabs if they are.
 - Is there about 1 m between the stump and the northern gooseberry? (A balcony photo puts the stump at
   (2285, 2265), 1.3 m from the first measurement.)
 - Where does the lamppost's cable run? Find out before digging, the greenhouse included.
-- What is in the stack of slabs?
 - Is the dark patch at about (3077, 3006) the map's stump at (3161, 3023)?
 - Which stump are the blueberries by, and how many are they?
 - How much does the ground fall across the greenhouse spot? How wide is the road?
@@ -177,8 +175,8 @@ way it looks. Numbers 8 and 15 are the same picture in two sizes. Number 0
 is the north-facing panorama shared first.
 
 Four carry a date: 8 (15 July 2024), 9 (19 July 2024), 10 (2 August 2024) and 7 (19 October 2026).
-The balcony pictures (12 and 13) seem to be from the same time as number 10, so what they show,
-such as the slabs, may have changed since.
+The balcony pictures (12 and 13) seem to be from the same time as number 10, so what they show
+may have changed since.
 
 One camera position was fitted to both balcony pictures, from the porch roof's corners, the cherry,
 pear, sandbox, playhouse, tool shed and gravel. Known points come out within 1-2 m,

@@ -345,14 +345,6 @@ label = "Lyktstolpe"
 at = [2901, 2551]
 
 [[corrections.draw]]
-what = "stack of slabs, seen in 2024"
-box = [3134, 3421, 90, 50]
-angle = -18
-fill = "#c9c7c2"
-label = "Plattor"
-at = [3134, 3376]
-
-[[corrections.draw]]
 label = "Åkerö"
 at = [1944, 1612]
 
