@@ -68,7 +68,8 @@ The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2
   and widens inside the gate to the wood storage and the playhouse (photo). Steps lead down the slope north of the house (aerial views).
 - **Path:** flagstones from the gravel to the cottage entrance, close-laid all the way, but overgrown
   in the middle, so that in summer only single stones show there (photos). Old, dark, irregular
-  natural stones, sunk into the grass to varying degree (told). Measured: along a line from (2285, 1515) to (2930, 1832).
+  natural stones, sunk into the grass to varying degree (told). Measured: along a line from (2285, 1515) to (2930, 1832), then to the
+  steps by the blue door in the north of the extension, about (2992, 1890) (photo).
 - **Gate:** at the northwest entrance, two round white posts. The brown rail fence starts at the
   south one; the north one carries a lamp. A white picket fence runs clockwise from it, behind the
   wood storage, and ends just before the playhouse (told). The posts are placed each side of the

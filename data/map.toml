@@ -219,7 +219,7 @@ fill = "#d3ccbf"
 
 [[corrections.draw]]
 what = "path: old flagstones, overgrown in the middle"
-line = [[2300, 1510], [2930, 1840], [2990, 2010]]
+line = [[2300, 1510], [2930, 1840], [2992, 1890]]
 width = 24
 colour = "#a9a9a5"
 dash = [20, 9]
