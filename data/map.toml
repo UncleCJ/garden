@@ -193,28 +193,48 @@ layer = "Yard"
 ends = [[1663, 1528], [2036, 1322]]
 
 [[corrections.remove]]
+what = "north boundary, which began under the gravel"
+layer = "Yard"
+ends = [[2042, 1327], [3688, 2070]]
+
+[[corrections.remove]]
 what = "west boundary, redrawn along the ditch in the north"
 layer = "Yard"
 ends = [[1782, 1757], [2297, 4221]]
 
 [[corrections.draw]]
 what = "gravel drive"
-line = [[1350, 1490], [1640, 1410], [2000, 1330], [2290, 1390]]
+line = [[665, 727], [2262, 1477]]
 width = 120
 colour = "#d3ccbf"
 label = "Grus"
-at = [2150, 1366]
+at = [2130, 1415]
 
 [[corrections.draw]]
-what = "path: flagstones, stepping stones between"
-line = [[2275, 1450], [2300, 1510], [2930, 1840], [2990, 2010]]
+what = "gravel to the wood storage and the lekstuga"
+line = [[1927, 1235], [2143, 1319], [2312, 1361], [2384, 1400], [2310, 1500], [1927, 1320]]
+width = 2
+colour = "#d3ccbf"
+fill = "#d3ccbf"
+
+[[corrections.draw]]
+what = "path: old flagstones, overgrown in the middle"
+line = [[2300, 1510], [2930, 1840], [2990, 2010]]
 width = 24
 colour = "#a9a9a5"
 dash = [20, 9]
 
 [[corrections.draw]]
 what = "fence, along the ditch in the north"
-line = [[2297, 4221], [1906, 2350], [1863, 2200], [1805, 2031], [1749, 1900], [1691, 1766], [1629, 1640], [1579, 1540], [1870, 1425]]
+line = [[2297, 4221], [1906, 2350], [1863, 2200], [1805, 2031], [1749, 1900], [1691, 1766], [1629, 1640], [1579, 1540], [1822, 1369]]
+width = 15
+colour = "#494445"
+dash = [0.1, 24]
+cap = "round"
+
+[[corrections.draw]]
+what = "north boundary, from where it leaves the gravel"
+line = [[2372, 1476], [3688, 2070]]
 width = 15
 colour = "#494445"
 dash = [0.1, 24]
@@ -222,21 +242,21 @@ cap = "round"
 
 [[corrections.draw]]
 what = "gate post, south"
-circle = [1870, 1425, 11]
+circle = [1822, 1369, 11]
 fill = "#ffffff"
 width = 4
 
 [[corrections.draw]]
 what = "gate post with lamp, north"
-circle = [1850, 1275, 11]
+circle = [1898, 1207, 11]
 fill = "#ffffff"
 width = 4
 label = "Grind"
-at = [1795, 1330]
+at = [1840, 1185]
 
 [[corrections.draw]]
-what = "picket fence; how far it goes is not known"
-line = [[1850, 1275], [1958, 1106], [2189, 1196]]
+what = "picket fence, to just before the playhouse"
+line = [[1898, 1207], [1945, 1110], [2300, 1246]]
 width = 7
 colour = "#8f9aa3"
 dash = [7, 7]

@@ -63,12 +63,16 @@ The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2
 - **Other limits:** told: those drawn on the map are quite arbitrary.
 - **Road:** the map's two edge lines are only about 2.2 m apart, which seems narrow.
 - **Gravel drive:** leaves the road by the northwest corner and ends by the playhouse (seen in
-  aerial views, confirmed). Steps lead down the slope north of the house (aerial views).
-- **Path:** flagstones from the gravel to the cottage entrance, laid close at both ends, with
-  scattered stepping stones between (photo). Measured: along a line from (2285, 1515) to (2930, 1832).
+  aerial views, confirmed). It runs straight on from the path and
+  about parallel with the north boundary (told; measured from an aerial view, give or take 1-3 m),
+  and widens inside the gate to the wood storage and the playhouse (photo). Steps lead down the slope north of the house (aerial views).
+- **Path:** flagstones from the gravel to the cottage entrance, close-laid all the way, but overgrown
+  in the middle, so that in summer only single stones show there (photos). Old, dark, irregular
+  natural stones, sunk into the grass to varying degree (told). Measured: along a line from (2285, 1515) to (2930, 1832).
 - **Gate:** at the northwest entrance, two round white posts. The brown rail fence starts at the
   south one; the north one carries a lamp. A white picket fence runs clockwise from it, behind the
-  wood storage (told). How far it goes is not known.
+  wood storage, and ends just before the playhouse (told). The posts are placed each side of the
+  measured drive, at about (1822, 1369) and (1898, 1207); the photo from the entrance agrees.
 - **Wood storage:** told: a free-standing roof along the north side of the gravel. The map has
   stacked wood there, at (2004, 1202) and (2104, 1240).
 - **Playhouse (lekstuga):** white with a black roof, about (2380, 1325): the map's small
@@ -104,7 +108,7 @@ the drawing itself is unchanged. When something is redrawn in Concepts, remove i
 - **Beds:** four instead of three, on the same line and within the same length as the three drawn.
 - **Fence:** follows the ditch in the north and ends at the gate; its line there is estimated from
   the road's.
-- **Placed by eye or guess:** the gate, picket fence, wood storage roof, hazel (put in the gap in the
+- **Placed by eye or guess:** the picket fence, wood storage roof, hazel (put in the gap in the
   lawn in the southwest corner) and blueberries.
 - **Labels:** the apple varieties, the playhouse and the things added.
 
@@ -116,14 +120,14 @@ Still to do: remove the sandbox when it is gone, and the slabs if they are.
 - Is there about 1 m between the stump and the northern gooseberry? (A balcony photo puts the stump at
   (2285, 2265), 1.3 m from the first measurement.)
 - Where does the lamppost's cable run? Find out before digging, the greenhouse included.
-- How far does the picket fence go? What is in the stack of slabs?
+- What is in the stack of slabs?
 - Is the dark patch at about (3077, 3006) the map's stump at (3161, 3023)?
 - Which stump are the blueberries by, and how many are they?
 - How much does the ground fall across the greenhouse spot? How wide is the road?
 
 ## The aerial views
 
-Four screenshots of 3D map views, in `data/scans/aerial/` in CJ's main checkout only: git-ignored,
+Five screenshots of 3D map views, in `data/scans/aerial/` in CJ's main checkout only: git-ignored,
 as they show the address and are the map services' imagery.
 
 | File | Compass | Fitted heading | Looking down | Season |
@@ -131,6 +135,7 @@ as they show the address and are the map services' imagery.
 | `apple-northwest.webp` | 322° | 315-319° | 45-55° | trees bare |
 | `apple-northeast.webp` | 52° | 51-57° | 20-45° | trees bare |
 | `google-east.webp` | about 90° | 81-86° | 28-33° | in leaf |
+| `google-east-close.webp` | about 80° | not fitted | nearly straight down | in leaf |
 | `google-north.webp` | about 0° | -4 to -2° | 42-46° | in leaf |
 
 Each camera was fitted to points known from the map (porch roof, sheds, vegetable plot, playhouse);
