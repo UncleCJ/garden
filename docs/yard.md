@@ -35,7 +35,9 @@ The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2
 - Told: none of the bushes near the greenhouse spot is large. The elders in the southwest and
   above all the southeast are really big.
 - Told: the two large bushes south of the porch are currants. Measured: about 2 m across.
-- Told: a hazel stand, quite high, in the southwest corner by the walking gate.
+- Told: a hazel stand, quite high, in the southwest corner, just north of the walking gate. Photo:
+  many stems from one stool.
+- Told: raspberries grow south of the gravel path from the walking gate.
 - Photo: a tall dark bush by the fence, about where the greenhouse is planned; probably the
   "Rosentry" (rose hips) below.
 - Told: the whitecurrant has a low wooden support. CJ would like to rebuild the supports where
@@ -59,7 +61,12 @@ The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2
 - **West:** told, from the yard outwards: the fence, a narrow grass ditch, the tarmac road, another
   ditch, and the neighbour's dense hedge, 2-3 m high.
 - **Fence:** told: dark brown wood, two rails, with plastic-covered metal netting in the openings,
-  mesh 5 cm wide and 10 cm high. In the north it follows the ditch.
+  mesh 5 cm wide and 10 cm high, along the whole road side to keep the dogs in. In the north it
+  follows the ditch. By the walking gate and past the hazel it has three rails and round posts (photos).
+- **Walking gate:** in the southwest corner, dark wood with a diagonal brace, about (2279, 4125) as
+  deduced from the map. Measured by CJ: 0.96 m wide, 0.80 m high, and 1.35 m to the next fence post
+  on each side. It opens onto the road; a gravel path between timbers leads from it along the south
+  side, past the main plant bed (map, photos).
 - **Other limits:** told: those drawn on the map are quite arbitrary.
 - **Road:** the map's two edge lines are only about 2.2 m apart, which seems narrow.
 - **Gravel drive:** leaves the road by the northwest corner and ends by the playhouse (seen in
@@ -76,15 +83,25 @@ The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2
   measured drive, at about (1822, 1369) and (1898, 1207); the photo from the entrance agrees.
 - **Wood storage:** told: a free-standing roof along the north side of the gravel. The map has
   stacked wood there, at (2004, 1202) and (2104, 1240).
-- **Playhouse (lekstuga):** white with a black roof, about (2380, 1325): the map's small
-  unlabelled square.
+- **Playhouse (lekstuga):** white with blue trim and a black roof, about (2380, 1325): the
+  map's small square. It has a small veranda in its southwest end, towards the gravel (photos).
 - **Flagpole:** white, by the road, about 12 m high, at about (2200, 2940), measured.
 
-- **Cottage:** plastered, with blue windows and shutters, and old mossy roof tiles (photo). An
-  extension stands against its old short side: the entrance veranda in the north, the porch in the
-  south. A little balcony on the extension's roof is reached from that short side (told).
+- **Cottage:** plastered, on a low stone base with a similar surface (told), with blue windows and
+  shutters, and old mossy roof tiles (photo). An extension stands against its old short side: the
+  entrance veranda in the north, the porch in the south, roofed with channel plate (kanalplast)
+  (told), with broad white boards round the roof's edge (told, photos). A little balcony on the
+  extension's roof is reached from that short side (told).
 - **Red sheds:** the tool shed, with a barbecue on the gravel by its south gable, and southeast of
-  it the guest cottage (told). Both have dark roofs (photo).
+  it the guest cottage (told). Both have dark roofs (photo). The guest cottage's door is in its north
+  gable, towards the tool shed; its long west side has a window and a shelf (photos).
+- **Tool shed:** the roof is asymmetric: the ridge is about a third of the way in from the west wall,
+  straight above the left edge of the south gable's window, and the east slope is longer and flatter
+  (told, photos). The west wall is extended past the north corner in grey boards, with a nook behind
+  it. The garden hose hangs on that extension, fed from a distributor that juts out at the corner.
+  The east side has similar nooks, for cut and dried firewood (told).
+- **Planter:** by the tool shed's west wall, right of the door, with spring onions and oregano. The
+  gravel goes round the corner and ends between the planter and the door (told, photos).
 - **Lamppost ("the Narnia lamppost"):** black, with two lamps, about 3 m south of the porch, at about
   (2901, 2519): roughly measured, as its foot is hidden in the photo. A white triangular sunshade
   sail runs to it from the porch roof, off centre to the east (told, photo). Told: its electrical
@@ -96,6 +113,10 @@ The drawing's stamps, by name: blackcurrant (2611, 2134), (2574, 2315), (2303, 2
 - Told: the new beds are four, not the drawing's three, in line short end to short end, with 1 m
   between the middle two. The map draws them 0.8 x 1.2 m. In the greenhouse plan they stand
   0.5 m east of it, parallel to it.
+- Told: several beds are reused pallet collars (EUR size, 0.8 x 1.2 m, about 0.2 m high each): the
+  new ones on the lawn, and `bed-1` to `bed-6` in the main plant bed, which are three collars high.
+  Photo: one board per collar, with steel hinges at the corners, and a narrow walkway with old boards
+  between the two columns, about 0.55 m wide (0.35 m on the map).
 - Told: the sandbox will be dug out before the greenhouse is built. Deduction: it is the 2 m
   square at (2233, 2143).
 
